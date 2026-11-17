@@ -15,7 +15,7 @@ import java.net.NetworkInterface
  * same page open when the phone leaves and comes back with a new address.
  */
 object LanDns {
-    const val HOST = "blurttext.lan"
+    const val HOST = "blurttext.local"
     private const val PORT = 5353
     private const val TAG = "LanText"
 
