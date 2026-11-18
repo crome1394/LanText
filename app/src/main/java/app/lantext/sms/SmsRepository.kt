@@ -800,11 +800,7 @@ class SmsRepository(
     private fun smsManager(subscriptionId: Int?): SmsManager {
         val id = subscriptionId ?: SubscriptionManager.getDefaultSmsSubscriptionId()
         if (id == SubscriptionManager.INVALID_SUBSCRIPTION_ID) {
-            return if (android.os.Build.VERSION.SDK_INT >= 23) {
-                context.getSystemService(SmsManager::class.java) ?: SmsManager.getDefault()
-            } else {
-                SmsManager.getDefault()
-            }
+            return context.getSystemService(SmsManager::class.java) ?: SmsManager.getDefault()
         }
         return if (android.os.Build.VERSION.SDK_INT >= 31) {
             context.getSystemService(SmsManager::class.java).createForSubscriptionId(id)

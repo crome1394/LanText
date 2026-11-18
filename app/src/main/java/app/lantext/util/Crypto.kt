@@ -19,7 +19,7 @@ object Crypto {
 
     fun randomPin(): String {
         val n = random.nextInt(100_000_000)
-        return String.format("%08d", n)
+        return String.format(java.util.Locale.ROOT, "%08d", n)
     }
 
     fun sha256Hex(data: ByteArray): String {

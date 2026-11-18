@@ -9,8 +9,7 @@ public class Utils {
         try {
             TelephonyManager tm = context.getSystemService(TelephonyManager.class);
             if (tm == null) return "";
-            if (subscriptionId != SubscriptionManager.INVALID_SUBSCRIPTION_ID
-                    && android.os.Build.VERSION.SDK_INT >= 24) {
+            if (subscriptionId != SubscriptionManager.INVALID_SUBSCRIPTION_ID) {
                 tm = tm.createForSubscriptionId(subscriptionId);
             }
             String n = tm.getLine1Number();
