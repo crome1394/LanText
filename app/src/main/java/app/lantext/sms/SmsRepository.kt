@@ -1041,6 +1041,8 @@ class SmsRepository(
 
     private val simSlots = HashMap<Int, Int>()
 
+    // LanText does not ask for READ_PHONE_STATE. Without it the call throws and the slot stays unknown (-1).
+    @android.annotation.SuppressLint("MissingPermission")
     private fun slotFor(subId: Int): Int {
         if (subId < 0) return -1
         synchronized(simSlots) {

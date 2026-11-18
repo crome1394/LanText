@@ -14,6 +14,9 @@ public class Utils {
             }
             String n = tm.getLine1Number();
             return n == null ? "" : n;
+        } catch (SecurityException e) {
+            // No phone-number permission. The caller falls back to the number it already knows.
+            return "";
         } catch (Exception e) {
             return "";
         }
