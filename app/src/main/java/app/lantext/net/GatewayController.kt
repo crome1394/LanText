@@ -189,7 +189,14 @@ class GatewayController(
 
     private fun ensureService() {
         val intent = Intent(context, GatewayService::class.java)
-        ContextCompat.startForegroundService(context, intent)
+        try {
+            ContextCompat.startForegroundService(context, intent)
+        } catch (e: IllegalStateException) {
+            // Android 12+ refuses a foreground service started from the
+            // background (ForegroundServiceStartNotAllowedException). The
+            // inbox starts the next time the app is opened instead.
+            android.util.Log.w("LanText", "Computer inbox could not start in the background", e)
+        }
     }
 
     private var _lastSettings: AppSettings = AppSettings()
