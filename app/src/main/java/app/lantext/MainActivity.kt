@@ -85,6 +85,8 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= 37) {
             needed += WifiGate.PERMISSION_ACCESS_LOCAL_NETWORK
         }
+        // Android 12+ grants FINE only when COARSE is requested with it.
+        needed += Manifest.permission.ACCESS_COARSE_LOCATION
         needed += Manifest.permission.ACCESS_FINE_LOCATION
         permissionLauncher.launch(needed.toTypedArray())
     }
