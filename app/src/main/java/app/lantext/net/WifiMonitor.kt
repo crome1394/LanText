@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.location.LocationManager
 import android.net.ConnectivityManager
 import android.net.LinkProperties
 import android.net.Network
@@ -98,6 +99,13 @@ class WifiMonitor(
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(ctx: Context?, intent: Intent?) {
                 when (intent?.action) {
+                    LocationManager.MODE_CHANGED_ACTION -> {
+                        // The Wi-Fi name appears or disappears with Location, so re-check even
+                        // when the remembered name and address look the same.
+                        persistVisibleSsid()
+                        lastEvalKey = null
+                        reevaluate()
+                    }
                     WifiManager.WIFI_STATE_CHANGED_ACTION,
                     Intent.ACTION_AIRPLANE_MODE_CHANGED,
                     -> {
@@ -111,6 +119,7 @@ class WifiMonitor(
         val filter = IntentFilter().apply {
             addAction(WifiManager.WIFI_STATE_CHANGED_ACTION)
             addAction(Intent.ACTION_AIRPLANE_MODE_CHANGED)
+            addAction(LocationManager.MODE_CHANGED_ACTION)
         }
         ContextCompat.registerReceiver(
             context,

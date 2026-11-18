@@ -65,6 +65,8 @@ object Notifications {
             when (snap.reason) {
                 GateReason.NO_WIFI -> context.getString(R.string.notification_no_wifi)
                 GateReason.SSID_HIDDEN -> context.getString(R.string.notification_ssid_hidden)
+                GateReason.LOCATION_OFF -> context.getString(R.string.notification_location_off)
+                GateReason.LOCATION_PERMISSION_NEEDED -> context.getString(R.string.notification_location_permission)
                 GateReason.WRONG_NETWORK -> context.getString(R.string.notification_wrong_network)
                 GateReason.MISSING_LOCAL_NETWORK_PERMISSION -> localNetworkText(context)
                 else -> context.getString(R.string.notification_waiting)

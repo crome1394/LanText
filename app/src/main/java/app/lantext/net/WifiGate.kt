@@ -2,6 +2,7 @@ package app.lantext.net
 
 import android.content.Context
 import android.content.pm.PackageManager
+import android.location.LocationManager
 import android.net.ConnectivityManager
 import android.net.LinkProperties
 import android.net.Network
@@ -10,6 +11,7 @@ import android.net.wifi.WifiInfo
 import android.net.wifi.WifiManager
 import android.os.Build
 import androidx.core.content.ContextCompat
+import androidx.core.location.LocationManagerCompat
 import app.lantext.data.AppSettings
 import app.lantext.data.GateReason
 import app.lantext.data.SettingsRepository
@@ -137,7 +139,13 @@ object WifiGate {
         if (!hasSmsPermission(context)) return GateReason.MISSING_SMS_PERMISSION
         if (!hasNotificationPermission(context)) return GateReason.MISSING_NOTIFICATION_PERMISSION
         if (!hasLocalNetworkPermission(context)) return GateReason.MISSING_LOCAL_NETWORK_PERMISSION
-        if (settings.allowedSsids.isEmpty()) return GateReason.NO_NETWORK_SELECTED
+        if (settings.allowedSsids.isEmpty()) {
+            // Without the name there is nothing to allow, so say what is hiding it.
+            if (readVisibleSsid(context) == null && (isOnWifi(context) || wifiIpv4(context) != null)) {
+                ssidAccessProblem(context)?.let { return it }
+            }
+            return GateReason.NO_NETWORK_SELECTED
+        }
         val ip = wifiIpv4(context)
         val ssid = currentSsid(context)
             ?: settings.lastNetworkSsid?.let { stored ->
@@ -155,7 +163,8 @@ object WifiGate {
                 }
             }
         if (ssid == null) {
-            return if (isOnWifi(context) || ip != null) GateReason.SSID_HIDDEN else GateReason.NO_WIFI
+            if (!isOnWifi(context) && ip == null) return GateReason.NO_WIFI
+            return ssidAccessProblem(context) ?: GateReason.SSID_HIDDEN
         }
         if (ssid !in settings.allowedSsids) return GateReason.WRONG_NETWORK
         return GateReason.LISTENING
@@ -194,6 +203,19 @@ object WifiGate {
         if (Build.VERSION.SDK_INT < 37) return true
         return ContextCompat.checkSelfPermission(context, PERMISSION_ACCESS_LOCAL_NETWORK) ==
             PackageManager.PERMISSION_GRANTED
+    }
+
+    /** The phone-wide Location switch. Android hides the Wi-Fi name while it is off. */
+    fun isLocationEnabled(context: Context): Boolean {
+        val lm = context.getSystemService(LocationManager::class.java) ?: return true
+        return LocationManagerCompat.isLocationEnabled(lm)
+    }
+
+    /** Why Android is hiding the Wi-Fi name, when it is something the user can change. */
+    fun ssidAccessProblem(context: Context): GateReason? = when {
+        !hasLocationPermission(context) -> GateReason.LOCATION_PERMISSION_NEEDED
+        !isLocationEnabled(context) -> GateReason.LOCATION_OFF
+        else -> null
     }
 
     fun hasLocationPermission(context: Context): Boolean =

@@ -105,11 +105,21 @@ enum class GateReason {
     WRONG_NETWORK,
     NO_WIFI,
     SSID_HIDDEN,
+    /** On Wi-Fi, but the phone's Location setting is off, so Android hides the network name. */
+    LOCATION_OFF,
+    /** On Wi-Fi, but precise location is not granted (Approximate is not enough to read the network name). */
+    LOCATION_PERMISSION_NEEDED,
     MISSING_SMS_PERMISSION,
     MISSING_NOTIFICATION_PERMISSION,
     MISSING_LOCAL_NETWORK_PERMISSION,
     LISTENING,
 }
+
+/** True when the gate is closed only because Android will not say which Wi-Fi the phone is on. */
+val GateReason.hidesSsid: Boolean
+    get() = this == GateReason.SSID_HIDDEN ||
+        this == GateReason.LOCATION_OFF ||
+        this == GateReason.LOCATION_PERMISSION_NEEDED
 
 data class PermissionState(
     val sms: Boolean = false,

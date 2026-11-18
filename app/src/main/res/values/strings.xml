@@ -7,6 +7,8 @@
     <string name="notification_waiting">Waiting for an allowed Wi-Fi network</string>
     <string name="notification_no_wifi">Waiting for Wi-Fi</string>
     <string name="notification_ssid_hidden">Wi-Fi is on, but Android is hiding the network name</string>
+    <string name="notification_location_off">Turn on Location so the inbox can see which Wi-Fi this is</string>
+    <string name="notification_location_permission">Allow precise location so the inbox can see which Wi-Fi this is</string>
     <string name="notification_wrong_network">Connected, but this Wi-Fi is not on the allowlist</string>
     <string name="notification_local_network">Allow local network access so a computer can open LanMessaging</string>
     <string name="notification_stop">Stop</string>

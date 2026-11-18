@@ -56,6 +56,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
@@ -70,6 +71,8 @@ import app.lantext.brandProductText
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import app.lantext.data.AppSettings
+import app.lantext.data.hidesSsid
+import app.lantext.net.WifiGate
 import app.lantext.data.GateReason
 import app.lantext.data.GatewaySnapshot
 import app.lantext.data.PairedDevice
@@ -162,6 +165,7 @@ fun LanTextAppUi(
                 onAbout = { dest = Dest.About },
                 onAddCurrent = onAddCurrent,
                 onRecyclePairing = onRecyclePairing,
+                onRequestPermissions = onRequestPermissions,
             )
             Dest.Networks -> NetworksScreen(
                 modifier = modifier,
@@ -274,6 +278,10 @@ private fun PermissionRationaleDialog(
                 Button(onClick = onGrantAll, modifier = Modifier.fillMaxWidth()) {
                     Text("Grant all")
                 }
+                val context = LocalContext.current
+                OutlinedButton(onClick = { openAppSettings(context) }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Open app settings")
+                }
                 Text(
                     "If Android does not ask again, enable them in Settings → Apps → $appLabel → Permissions. On Android 17, allow Local network.",
                     style = MaterialTheme.typography.bodySmall,
@@ -313,7 +321,9 @@ private fun HomeScreen(
     onAbout: () -> Unit,
     onAddCurrent: () -> Unit,
     onRecyclePairing: () -> Unit,
+    onRequestPermissions: () -> Unit,
 ) {
+    val context = LocalContext.current
     BoxWithConstraints(modifier.fillMaxSize()) {
     // The square tracks the settings card. A fixed bitmap was spilling past the card edges.
     val side = minOf(
@@ -397,7 +407,11 @@ private fun HomeScreen(
                     }
                     Switch(checked = snapshot.enabled, onCheckedChange = onEnabled)
                 }
-                AssistChip(onClick = {}, label = { Text(snapshot.ssid ?: currentSsid ?: "Not on Wi-Fi") })
+                val wifiLabel = snapshot.ssid ?: currentSsid ?: when {
+                    snapshot.reason.hidesSsid || WifiGate.isOnWifi(context) -> "Wi-Fi name hidden"
+                    else -> "Not on Wi-Fi"
+                }
+                AssistChip(onClick = {}, label = { Text(wifiLabel) })
                 Collapsible(
                     title = "Listen port",
                     subtitle = settings.listenPort.toString(),
@@ -411,6 +425,20 @@ private fun HomeScreen(
                 if (snapshot.enabled && snapshot.reason == GateReason.NO_NETWORK_SELECTED && currentSsid != null) {
                     Button(onClick = onAddCurrent, modifier = Modifier.fillMaxWidth()) {
                         Text("Allow this network ($currentSsid)")
+                    }
+                }
+                if (snapshot.enabled && snapshot.reason == GateReason.LOCATION_OFF) {
+                    Button(onClick = { openLocationSettings(context) }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Turn on Location")
+                    }
+                }
+                if (snapshot.enabled && snapshot.reason == GateReason.LOCATION_PERMISSION_NEEDED) {
+                    Button(onClick = onRequestPermissions, modifier = Modifier.fillMaxWidth()) {
+                        Text("Allow precise location")
+                    }
+                    // Android stops asking after the second "Don't allow" or an "Approximate" answer.
+                    TextButton(onClick = { openAppSettings(context) }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Open app settings")
                     }
                 }
             }
@@ -815,7 +843,7 @@ private const val NOTIFICATIONS_WHY =
 private const val NEARBY_DEVICES_WHY =
     "On Android 13 and newer only. Required so Android will tell LanText the Wi-Fi name while the listener runs in the background. Not a scan for headphones, speakers, or other phones."
 private const val LOCATION_WHY =
-    "Required on every version LanText supports, including Android 13+. Android hides the current Wi-Fi name without it. Used only to compare that name to your allowlist. Coordinates are never read, stored, or sent."
+    "Required on every version LanText supports, including Android 13+. Choose Precise. With Approximate, or with Location turned off, Android hides the current Wi-Fi name. Used only to compare that name to your allowlist. Coordinates are never read, stored, or sent."
 private const val LOCAL_NETWORK_WHY =
     "On Android 17 and newer, Android drops connections from other devices on your Wi-Fi until you allow this. The phone still answers ping. The browser connection to the inbox times out until it is granted. It does not expose the phone to the internet."
 private const val NETWORK_WHY =
@@ -878,11 +906,26 @@ private fun statusText(snapshot: GatewaySnapshot): String = when {
         GateReason.WRONG_NETWORK -> "Waiting for an allowed network"
         GateReason.NO_WIFI -> "Waiting for Wi-Fi"
         GateReason.SSID_HIDDEN -> "Wi-Fi is on, but Android is hiding the network name. Allow Location."
+        GateReason.LOCATION_OFF -> "Location is off, so Android hides the Wi-Fi name. Turn on Location to choose this network."
+        GateReason.LOCATION_PERMISSION_NEEDED -> "Android hides the Wi-Fi name without precise location. Approximate is not enough."
         GateReason.MISSING_SMS_PERMISSION -> "SMS permission needed"
         GateReason.MISSING_NOTIFICATION_PERMISSION -> "Notification permission needed"
         GateReason.MISSING_LOCAL_NETWORK_PERMISSION -> "Local network permission needed"
         else -> "Stopped"
     }
+}
+
+private fun openLocationSettings(context: android.content.Context) {
+    val intent = android.content.Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS)
+    runCatching { context.startActivity(intent) }
+}
+
+private fun openAppSettings(context: android.content.Context) {
+    val intent = android.content.Intent(
+        android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+        android.net.Uri.fromParts("package", context.packageName, null),
+    )
+    runCatching { context.startActivity(intent) }
 }
 
 private fun formatFp(fp: String?): String {

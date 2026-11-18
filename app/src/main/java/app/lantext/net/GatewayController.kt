@@ -10,6 +10,7 @@ import app.lantext.data.GateReason
 import app.lantext.data.GatewaySnapshot
 import app.lantext.data.PairingManager
 import app.lantext.data.SettingsRepository
+import app.lantext.data.hidesSsid
 import app.lantext.sms.SmsRepository
 import app.lantext.widget.ToggleWidget
 import kotlinx.coroutines.CoroutineScope
@@ -74,12 +75,12 @@ class GatewayController(
             ip != null &&
             ip == boundIp &&
             settings.enabled &&
-            reason == GateReason.SSID_HIDDEN
+            reason.hidesSsid
         val eligible = reason == GateReason.LISTENING && ip != null
         val listening = eligible || keepOnSameIp
         val transientDrop = settings.enabled &&
             server != null &&
-            (reason == GateReason.NO_WIFI || reason == GateReason.SSID_HIDDEN)
+            (reason == GateReason.NO_WIFI || reason.hidesSsid)
         if (listening) {
             stopDebounceArmed = false
             mainHandler.removeCallbacks(stopIfStillIneligible)
@@ -139,7 +140,7 @@ class GatewayController(
         val alreadyBound = server != null &&
             _snapshot.value.bindAddress == ip &&
             _snapshot.value.port == settings.listenPort
-        if (alreadyBound && (reason == GateReason.LISTENING || reason == GateReason.SSID_HIDDEN)) {
+        if (alreadyBound && (reason == GateReason.LISTENING || reason.hidesSsid)) {
             return true
         }
         if (reason != GateReason.LISTENING) {
