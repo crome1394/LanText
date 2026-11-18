@@ -132,7 +132,13 @@ class WifiMonitor(
 
     private fun onCaps(caps: NetworkCapabilities) {
         if (!caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) return
-        val fromCallback = WifiGate.normalizeSsid((caps.transportInfo as? WifiInfo)?.ssid)
+        // NetworkCapabilities.transportInfo is Android 10+. Older releases fall back to WifiManager below.
+        val fromCallback =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                WifiGate.normalizeSsid((caps.transportInfo as? WifiInfo)?.ssid)
+            } else {
+                null
+            }
         @Suppress("DEPRECATION")
         val fromManager = WifiGate.normalizeSsid(
             context.getSystemService(WifiManager::class.java)?.connectionInfo?.ssid,
