@@ -1,10 +1,13 @@
 package com.klinker.android.send_message;
 
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.telephony.SubscriptionManager;
 import android.telephony.TelephonyManager;
 
 public class Utils {
+    /** This phone's own number, so a group MMS can leave it out of the recipients. */
+    @SuppressLint("HardwareIds")
     public static String getMyPhoneNumberFromSubscription(Context context, int subscriptionId) {
         try {
             TelephonyManager tm = context.getSystemService(TelephonyManager.class);
