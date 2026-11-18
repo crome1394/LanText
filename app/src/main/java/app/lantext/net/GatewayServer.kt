@@ -58,7 +58,8 @@ class GatewayServer(
         val ssl = SSLContext.getInstance("TLS")
         ssl.init(kmf.keyManagers, null, SecureRandom())
         val server = LanHttp(bindAddress, listenPort)
-        server.makeSecure(ssl.serverSocketFactory, null)
+        val tls = ssl.socketFactory
+        server.setServerSocketFactory { TlsAcceptServerSocket(tls) }
         // 0 = no read timeout. The events WebSocket sits idle until a text
         // arrives; NanoHTTPD's default 5s timeout closed it on a timer and
         // made the browser reconnect-loop.
