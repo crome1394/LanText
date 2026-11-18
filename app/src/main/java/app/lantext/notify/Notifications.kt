@@ -82,7 +82,7 @@ object Notifications {
             .setContentIntent(open)
             .setOngoing(true)
             .setSilent(true)
-            .setColor(context.getColor(R.color.notification_color))
+            .setColor(accent(context))
             .addAction(0, context.getString(R.string.notification_stop), stop)
             .build()
     }
@@ -117,6 +117,7 @@ object Notifications {
         )
         val notification = NotificationCompat.Builder(context, CHANNEL_PAIRING)
             .setSmallIcon(R.drawable.ic_notification)
+            .setColor(accent(context))
             .setContentTitle(context.getString(R.string.notification_pairing_title))
             .setContentText(context.getString(R.string.notification_pairing_body, request.clientName))
             .setContentIntent(open)
@@ -146,4 +147,8 @@ object Notifications {
         return if (name != null) "Allow local network access so a computer can open $name"
         else context.getString(R.string.notification_local_network)
     }
+
+    private fun accent(context: Context): Int =
+        (context.applicationContext as? app.lantext.LanTextApp)?.notificationAccent
+            ?: context.getColor(R.color.notification_color)
 }

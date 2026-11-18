@@ -24,6 +24,10 @@ class LanTextApp : Application() {
     @Volatile
     var productLabel: String = ""
 
+    /** Notification accent chosen by the host app (its launcher icon color). Null keeps LanText's green. */
+    @Volatile
+    var notificationAccent: Int? = null
+
     /** Trash and scheduled texts live in the host app. Null on standalone LanText. */
     @Volatile
     var phoneDesktop: PhoneDesktop? = null
