@@ -101,7 +101,7 @@ class GatewayServer(
     private fun folderSnapshot(): DesktopFoldersDto {
         val desk = app.lantext.LanTextApp.instance.phoneDesktop
         return DesktopFoldersDto(
-            archivedIds = sms.archivedThreadIds(),
+            archivedIds = (sms.archivedThreadIds() + desk?.archived().orEmpty()).distinct(),
             trash = desk?.trashed().orEmpty(),
             blocked = sms.blockedNumbers(),
             scheduled = desk?.scheduled().orEmpty(),
@@ -281,7 +281,9 @@ class GatewayServer(
                         json(Response.Status.OK, mapOf("ok" to sms.markUnread(id)))
                     }
                     method == Method.POST && uri.matches(Regex("/api/v1/conversations/[^/]+/unarchive")) -> {
-                        sms.setArchived(uri.split("/")[4], false)
+                        val id = uri.split("/")[4]
+                        val desk = app.lantext.LanTextApp.instance.phoneDesktop
+                        if (desk != null) desk.setArchived(id, false) else sms.setArchived(id, false)
                         json(Response.Status.OK, mapOf("ok" to true))
                     }
                     method == Method.POST && uri == "/api/v1/blocked" -> {
