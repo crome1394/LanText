@@ -17,4 +17,10 @@ interface PhoneDesktop {
      */
     fun archived(): List<String>
     fun setArchived(threadId: String, archived: Boolean)
+
+    /**
+     * Sends the way the host's own composer does: one group MMS to several people,
+     * text included, and this phone's number left out. Returns the thread id.
+     */
+    suspend fun send(recipients: List<String>, body: String, attachment: ByteArray?, mime: String?, subscriptionId: Int?): Long
 }

@@ -91,9 +91,10 @@ class SmsRepository(
         }
 
         appendMmsSnippets(resolver, threads)
+        val members = threadMembers()
         threads.values
             .sortedByDescending { it.timestamp }
-            .map { it.toDto(contacts, region) }
+            .map { it.toDto(contacts, region, members[it.threadId].orEmpty()) }
     }
 
     suspend fun messages(threadId: String, before: Long?, limit: Int): List<MessageDto> = withContext(Dispatchers.IO) {
@@ -267,6 +268,42 @@ class SmsRepository(
         )?.use { if (it.moveToFirst()) it.getLong(0) else null }
     }
 
+    /**
+     * Every thread's members, from the thread's recipient list. A group's latest
+     * message only names one sender, so its address alone would reply to one person.
+     */
+    private fun threadMembers(): Map<Long, List<String>> {
+        val resolver = context.contentResolver
+        val addresses = HashMap<String, String>()
+        val threads = HashMap<Long, String>()
+        try {
+            resolver.query(Uri.parse("content://mms-sms/canonical-addresses"), arrayOf("_id", "address"), null, null, null)
+                ?.use { c ->
+                    val id = c.getColumnIndex("_id")
+                    val address = c.getColumnIndex("address")
+                    if (id < 0 || address < 0) return@use
+                    while (c.moveToNext()) addresses[c.getLong(id).toString()] = c.getString(address).orEmpty().trim()
+                }
+            resolver.query(
+                Uri.parse("content://mms-sms/conversations").buildUpon().appendQueryParameter("simple", "true").build(),
+                arrayOf("_id", "recipient_ids"),
+                null,
+                null,
+                null,
+            )?.use { c ->
+                val id = c.getColumnIndex("_id")
+                val members = c.getColumnIndex("recipient_ids")
+                if (id < 0 || members < 0) return@use
+                while (c.moveToNext()) threads[c.getLong(id)] = c.getString(members).orEmpty()
+            }
+        } catch (_: Exception) {
+            return emptyMap()
+        }
+        return threads.mapValues { (_, ids) ->
+            ids.split(" ").mapNotNull { addresses[it.trim()] }.filter { it.isNotBlank() }
+        }
+    }
+
     private fun canonicalAddresses(threadId: Long): List<String> {
         val ids = context.contentResolver.query(
             Uri.parse("content://mms-sms/conversations").buildUpon()
@@ -276,9 +313,8 @@ class SmsRepository(
             arrayOf(threadId.toString()),
             null,
         )?.use { cursor ->
-            val col = cursor.getColumnIndex("recipient_ids")
-            if (col < 0 || !cursor.moveToFirst()) null
-            else cursor.getString(col)
+            if (!cursor.moveToFirst()) null
+            else cursor.getString(1)
         } ?: return emptyList()
         return ids.split(" ").mapNotNull { raw ->
             val id = raw.trim()
@@ -1086,7 +1122,7 @@ class SmsRepository(
         var latestDecided: Boolean = false,
         val ids: MutableList<Long> = mutableListOf(),
     ) {
-        fun toDto(contacts: ContactsRepository, region: String): ConversationDto {
+        fun toDto(contacts: ContactsRepository, region: String, members: List<String>): ConversationDto {
             val contact = contacts.lookup(address)
             val name = contact?.name ?: PhoneNumbers.display(address, region).ifBlank { address }
             return ConversationDto(
@@ -1097,8 +1133,8 @@ class SmsRepository(
                 snippet = snippet,
                 timestamp = timestamp,
                 unread = unread,
-                isGroup = address.contains(","),
-                recipients = address.split(",").map { it.trim() }.filter { it.isNotBlank() },
+                isGroup = members.size > 1 || address.contains(","),
+                recipients = members.ifEmpty { address.split(",").map { it.trim() }.filter { it.isNotBlank() } },
                 avatarColor = contact?.color ?: ContactsRepository.avatarColor(name.ifBlank { address }),
                 contactId = contact?.id,
                 latestMms = latestMms,

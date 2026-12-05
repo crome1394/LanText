@@ -329,7 +329,10 @@ class GatewayServer(
                     method == Method.POST && uri.matches(Regex("/api/v1/conversations/[^/]+/messages")) -> {
                         val threadId = uri.split("/")[4]
                         val req = json.decodeFromString<SendRequest>(readBody(session))
-                        val dest = req.recipients.ifEmpty { recipientsForThread(threadId) }
+                        // The thread's own members, so a group reply goes to the whole group.
+                        val dest = sms.participants(threadId, "")
+                            .ifEmpty { req.recipients }
+                            .ifEmpty { recipientsForThread(threadId) }
                         jsonRaw(json.encodeToString(sendOutgoing(req, dest)), 202)
                     }
                     method == Method.GET && uri == "/api/v1/search" -> {
@@ -432,6 +435,8 @@ class GatewayServer(
             val settings = currentSettings()
             val mime = req.imageMime.orEmpty()
             val sub = req.subscriptionId ?: settings.phoneWeb.defaultSubId.takeIf { it >= 0 }
+            val desk = app.lantext.LanTextApp.instance.phoneDesktop
+            if (desk != null) return sendThroughHost(desk, req, recipients, sub)
             return when {
                 url != null -> {
                     require(settings.gifEnabled) { "GIF sending is turned off on the phone." }
@@ -451,6 +456,50 @@ class GatewayServer(
                 }
                 else -> sms.sendSms(recipients, req.body, sub)
             }
+        }
+
+        private suspend fun sendThroughHost(
+            desk: app.lantext.PhoneDesktop,
+            req: SendRequest,
+            recipients: List<String>,
+            sub: Int?,
+        ): app.lantext.sms.MessageDto {
+            val settings = currentSettings()
+            val url = req.mediaUrl?.takeIf { it.isNotBlank() }
+            val image = req.imageBase64?.takeIf { it.isNotBlank() }
+            var mime = req.imageMime.orEmpty()
+            val bytes = when {
+                url != null -> {
+                    require(settings.gifEnabled) { "GIF sending is turned off on the phone." }
+                    mime = "image/gif"
+                    GifSearch.download(url)
+                }
+                image != null -> {
+                    if (mime.contains("gif", ignoreCase = true)) {
+                        require(settings.gifEnabled) { "GIF sending is turned off on the phone." }
+                    }
+                    if (mime.startsWith("audio/")) {
+                        require(settings.voiceEnabled) { "Voice messages are turned off on the phone." }
+                    }
+                    android.util.Base64.decode(image, android.util.Base64.DEFAULT)
+                        .also { require(it.isNotEmpty()) { "Attachment was empty" } }
+                }
+                else -> null
+            }
+            require(recipients.isNotEmpty()) { "No recipients" }
+            val thread = desk.send(recipients, req.body, bytes, mime.ifBlank { null }, sub)
+            val mms = bytes != null || recipients.size > 1
+            return app.lantext.sms.MessageDto(
+                id = "local-${System.currentTimeMillis()}",
+                threadId = thread.toString(),
+                address = recipients.joinToString(", "),
+                displayName = recipients.first(),
+                body = req.body,
+                timestamp = System.currentTimeMillis(),
+                incoming = false,
+                type = if (mms) "mms" else "sms",
+                status = "sent",
+            )
         }
 
         private suspend fun recipientsForThread(threadId: String): List<String> {
