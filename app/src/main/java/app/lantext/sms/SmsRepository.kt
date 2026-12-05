@@ -276,8 +276,9 @@ class SmsRepository(
             arrayOf(threadId.toString()),
             null,
         )?.use { cursor ->
-            if (!cursor.moveToFirst()) null
-            else cursor.getString(1)
+            val col = cursor.getColumnIndex("recipient_ids")
+            if (col < 0 || !cursor.moveToFirst()) null
+            else cursor.getString(col)
         } ?: return emptyList()
         return ids.split(" ").mapNotNull { raw ->
             val id = raw.trim()
@@ -288,7 +289,11 @@ class SmsRepository(
                 "_id=?",
                 arrayOf(id),
                 null,
-            )?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
+            )?.use { c ->
+                // The provider ignores the projection and returns (_id, address).
+                val col = c.getColumnIndex("address")
+                if (col >= 0 && c.moveToFirst()) c.getString(col) else null
+            }
         }.map { it.trim() }.filter { it.isNotBlank() }
     }
 
