@@ -17,6 +17,18 @@ The F-Droid / Play-style “what's new” text for each Android `versionCode` li
   but a browser connection to the listen port times out.
 - GIF tiles in the computer inbox load through the phone, so the browser can show them.
 - A text or picture sent from the computer inbox is saved in the conversation.
+- Group conversations list every member, so they show as groups and a reply
+  goes to the whole thread instead of the latest sender.
+- Thread members are read as phone numbers. The canonical-addresses provider
+  ignores the projection, so reading column 0 returned address ids like "1".
+- Archiving on stock Android: the provider has no writable archived flag, so a
+  host app keeps the archived list.
+
+### Added
+
+- `PhoneDesktop.archived()`, `setArchived()` and `send()` let a host app (BlurtText)
+  keep archived threads and send through its own composer, so a group reply is
+  one MMS without this phone's number.
 
 ## [0.2.5] — 2026-09-05
 
