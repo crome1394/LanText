@@ -1,5 +1,7 @@
 # LanText
 
+<img src="fastlane/metadata/android/en-US/images/icon.png" width="96" align="right" alt="">
+
 **Type SMS on a real keyboard. Paste a picture. Nothing leaves your Wi-Fi.**
 
 [![License](https://img.shields.io/badge/license-Apache%202.0-1F8A70.svg)](LICENSE)
