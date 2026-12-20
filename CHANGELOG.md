@@ -10,8 +10,24 @@ The F-Droid / Play-style “what's new” text for each Android `versionCode` li
 
 ## [Unreleased]
 
+### Changed
+
+- The computer inbox looks like Google Messages for web: the conversation
+  list on the page, the open conversation on one rounded card, a Start chat
+  button, and a single pill composer. Rarely used buttons moved into ⋮ menus
+  (the app menu and the conversation menu), and the hint line under the
+  composer is gone.
+- Messages sent close together from the same side join into a run that shows
+  its time once.
+- Color palettes are the FreshRSS Android ones (Liquid amber, glass and ice,
+  Ink, Solid dark, Deep ocean, Tokyo Night, Catppuccin, Nord, Gruvbox, Rosé
+  Pine, Solarized), shared by the phone, the widget and the computer inbox.
+  Earlier choices move to the nearest new palette.
+
 ### Fixed
 
+- A long last message no longer runs past the edge of its conversation in
+  the computer inbox list.
 - On Android 17, ask for local network access and keep the listener stopped
   until it is granted. Without that permission the phone still answers ping,
   but a browser connection to the listen port times out.
