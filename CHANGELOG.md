@@ -10,6 +10,14 @@ The F-Droid / Play-style “what's new” text for each Android `versionCode` li
 
 ## [Unreleased]
 
+### Added
+- Click the reaction chip under a message in the computer inbox to see who
+  left each reaction.
+
+### Fixed
+- Emoji reactions sent as 👍 to “…” (or taken back as Removed 👍 from “…”)
+  count on the message they quote instead of showing as their own bubble.
+
 ### Changed
 
 - The computer inbox looks like Google Messages for web: the conversation
