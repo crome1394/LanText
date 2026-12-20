@@ -1558,10 +1558,13 @@ function renderMessages(msgs, opts) {
     const marks = laid.byKey.get(key) || [];
     if (marks.length) {
       wrap.classList.add("has-react");
-      const chip = document.createElement("div");
+      const chip = document.createElement("button");
+      chip.type = "button";
       chip.className = "react-chip";
       chip.textContent = reactionChipText(marks);
-      chip.title = reactionDescription(marks);
+      chip.title = reactionDescription(marks) + ". Click to see who.";
+      chip.setAttribute("aria-label", reactionDescription(marks));
+      chip.addEventListener("click", (ev) => showReactionPeople(ev, marks));
       b.appendChild(chip);
     }
     // The details line sits under the bubble, as a caption.
@@ -2186,7 +2189,52 @@ const messageMenu = document.getElementById("message-menu");
 let menuMessageId = null;
 let menuImageUrl = "";
 let menuCopyImage = false;
+/** Who left each reaction on a message, like a list of who starred something. */
+let reactPeople = null;
+function showReactionPeople(e, marks) {
+  e.preventDefault();
+  e.stopPropagation();
+  hideConvoMenu();
+  hideNavMenu();
+  hideMessageMenu();
+  if (!reactPeople) {
+    reactPeople = document.createElement("div");
+    reactPeople.className = "convo-menu react-people";
+    reactPeople.setAttribute("role", "dialog");
+    reactPeople.setAttribute("aria-label", "Reactions");
+    reactPeople.addEventListener("click", (ev) => ev.stopPropagation());
+    document.body.appendChild(reactPeople);
+  }
+  reactPeople.innerHTML = "";
+  const title = document.createElement("p");
+  title.className = "menu-title";
+  title.textContent = "Reactions";
+  reactPeople.appendChild(title);
+  for (const mark of marks) {
+    const names = [...new Set(mark.names)];
+    const row = document.createElement("div");
+    row.className = "react-people-row";
+    const symbol = document.createElement("span");
+    symbol.className = "react-people-symbol";
+    symbol.textContent = mark.symbol;
+    row.appendChild(symbol);
+    const list = document.createElement("ul");
+    for (const name of names) {
+      const item = document.createElement("li");
+      item.textContent = name;
+      list.appendChild(item);
+    }
+    row.appendChild(list);
+    reactPeople.appendChild(row);
+  }
+  reactPeople.hidden = false;
+  const at = e.currentTarget.getBoundingClientRect();
+  const rect = reactPeople.getBoundingClientRect();
+  reactPeople.style.left = Math.max(8, Math.min(at.left, window.innerWidth - rect.width - 8)) + "px";
+  reactPeople.style.top = Math.max(8, Math.min(at.bottom + 6, window.innerHeight - rect.height - 8)) + "px";
+}
 function hideMessageMenu() {
+  if (reactPeople) reactPeople.hidden = true;
   if (messageMenu) messageMenu.hidden = true;
   menuMessageId = null;
   menuImageUrl = "";
@@ -2715,6 +2763,7 @@ document.addEventListener("keydown", (e) => {
     if (!lightbox.hidden) { closeLightbox(); e.preventDefault(); return; }
     if (emojiPanel && !emojiPanel.hidden) { hideEmojiPanel(); e.preventDefault(); return; }
     if (gifPanel && !gifPanel.hidden) { gifPanel.hidden = true; e.preventDefault(); return; }
+    if (reactPeople && !reactPeople.hidden) { reactPeople.hidden = true; e.preventDefault(); return; }
     if (!helpModal.hidden) { closeHelp(); e.preventDefault(); return; }
     if (!themeModal.hidden) { closeTheme(); e.preventDefault(); return; }
     if (peopleModal && !peopleModal.hidden) { peopleModal.hidden = true; e.preventDefault(); return; }
