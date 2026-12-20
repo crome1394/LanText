@@ -39,7 +39,7 @@ class WebAssetsTest {
         assertTrue(html.contains("class=\"compose-field\""))
         assertTrue(!html.contains("class=\"compose-hint\""))
         assertTrue(css.contains("#new-btn.compose-btn"))
-        assertTrue(css.contains("background: var(--primary-container)"))
+        assertTrue(css.substringAfter("#new-btn.compose-btn {").substringBefore("}").contains("background: var(--primary);"))
         assertTrue(js.contains("function joinBubbleRuns"))
         // Message bodies are cached in memory only, never in browser storage.
         assertTrue(js.contains("const threadCache = new Map()"))

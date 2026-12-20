@@ -579,22 +579,23 @@ label { display: block; margin: 16px 0 6px; font-weight: 500; }
 #new-btn.compose-btn {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   align-self: flex-start;
-  margin: 12px 16px 8px;
-  height: 56px;
-  padding: 0 20px 0 16px;
+  margin: 12px 20px 12px;
+  height: 40px;
+  flex-shrink: 0;
+  padding: 0 18px 0 14px;
   border: 0;
-  border-radius: 16px;
-  background: var(--primary-container);
-  color: var(--on-primary-container);
-  font-size: 0.95rem;
+  border-radius: 12px;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: 0.875rem;
   font-weight: 500;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.08);
-  transition: box-shadow 0.15s;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2), 0 1px 3px rgba(0, 0, 0, 0.1);
+  transition: box-shadow 0.15s, filter 0.15s;
 }
-#new-btn.compose-btn svg { width: 24px; height: 24px; }
-#new-btn.compose-btn:hover { box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18), 0 6px 14px rgba(0, 0, 0, 0.1); }
+#new-btn.compose-btn svg { width: 18px; height: 18px; }
+#new-btn.compose-btn:hover { filter: brightness(1.08); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25), 0 4px 8px rgba(0, 0, 0, 0.12); }
 
 .search-wrap { position: relative; padding: 4px 16px 8px; flex-shrink: 0; }
 .search-glyph {
