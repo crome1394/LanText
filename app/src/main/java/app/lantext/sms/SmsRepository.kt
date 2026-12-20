@@ -68,6 +68,8 @@ class SmsRepository(
             val iRead = cursor.getColumnIndexOrThrow(Telephony.Sms.READ)
             val iType = cursor.getColumnIndexOrThrow(Telephony.Sms.TYPE)
             while (cursor.moveToNext()) {
+                // Voicemail setup texts are not conversations; a thread of only those never appears.
+                if (isVisualVoicemailCommand(cursor.getString(iBody))) continue
                 val threadId = cursor.getLong(iThread)
                 val acc = threads.getOrPut(threadId) {
                     ConversationAcc(threadId = threadId)
@@ -198,6 +200,7 @@ class SmsRepository(
                 val address = cursor.getString(iAddress).orEmpty()
                 val type = cursor.getInt(iType)
                 val body = cursor.getString(iBody).orEmpty()
+                if (isVisualVoicemailCommand(body)) continue
                 hits += SearchHit(
                     convo.copy(snippet = body),
                     MessageDto(
