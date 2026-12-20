@@ -654,8 +654,8 @@ body.search-bottom #notify-banner { order: 1; }
   display: grid;
   grid-template-columns: 40px minmax(0, 1fr) auto;
   gap: 16px;
-  padding: 12px 12px 12px 16px;
-  border-radius: 999px;
+  padding: 12px 8px 12px 16px;
+  border-radius: 12px;
   cursor: pointer;
   align-items: center;
   min-height: 72px;
@@ -691,7 +691,7 @@ body.striped .convo.alt:not(.active):not(:hover) { background: color-mix(in srgb
 .row-pin.on, .convo:hover .row-pin, .row-pin:focus-visible { visibility: visible; }
 .row-pin.on { color: var(--primary); }
 body.hide-row-pin .row-pin { display: none; }
-.convo.plain { grid-template-columns: minmax(0, 1fr) auto; border-radius: 20px; }
+.convo.plain { grid-template-columns: minmax(0, 1fr) auto; }
 .schedule-body { white-space: normal; }
 .row-action { margin-left: 4px; }
 .folder-bar { display: flex; gap: 8px; padding: 4px 12px 8px; }
