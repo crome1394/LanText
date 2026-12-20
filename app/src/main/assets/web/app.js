@@ -3070,6 +3070,8 @@ function youReactions(message) {
 const ECHO_WINDOW_MS = 180000;
 const QUOTED_TAPBACK = /^(Removed a heart from|Removed a like from|Removed a dislike from|Removed a laugh from|Removed an exclamation from|Removed a question from|Laughed at|Emphasized|Questioned|Disliked|Loved|Liked)\s+[“"](.+)[”"]\s*\.?\s*$/s;
 const EMOJI_TAPBACK = /^Reacted (\S+) to [“"](.+)[”"]\s*\.?\s*$/s;
+// Some phones send an emoji reaction as 👍 to “…”, and take it back as Removed 👍 from “…”.
+const SHORT_EMOJI_TAPBACK = /^(Removed\s+)?([^\p{L}\p{N}\s“”"]{1,12})\s+(to|from)\s+[“"](.+)[”"]\s*\.?\s*$/su;
 const BARE_TAPBACK = /^(Removed a heart from|Removed a like from|Removed a dislike from|Removed a laugh from|Removed an exclamation from|Removed a question from|Laughed at|Emphasized|Questioned|Disliked|Loved|Liked)\s+(an image|a photo|a picture|a gif|a video|a movie|an audio message|a voice message|an attachment)\s*\.?\s*$/i;
 function messageKey(message, index) {
   return message && message.id ? String(message.id) : "m-" + index;
@@ -3104,6 +3106,13 @@ function parseTapback(body) {
   if (emoji) {
     const quote = emoji[2].trim();
     return { kind: "custom", symbol: emoji[1], removal: false, quote, media: mediaHint(quote) };
+  }
+  const short = text.match(SHORT_EMOJI_TAPBACK);
+  // "to" adds a reaction and "Removed … from" takes it back; any other mix is ordinary text.
+  if (short && !!short[1] === (short[3] === "from")) {
+    const quote = short[4].trim();
+    const known = TAPBACKS.find((t) => t.symbol === short[2]);
+    return { kind: known ? tapbackKind(known.verb).kind : "custom", symbol: short[2], removal: !!short[1], quote, media: mediaHint(quote) };
   }
   const bare = text.match(BARE_TAPBACK);
   if (!bare) return null;
