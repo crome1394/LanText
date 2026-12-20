@@ -111,6 +111,15 @@ class WebAssetsTest {
     }
 
     @Test
+    fun groupThreadsShowWhoSentEachMessage() {
+        val js = webAsset("app.js").readText()
+        assertTrue(js.contains("who.className = \"sender\""))
+        // A run only joins messages from the same sender.
+        assertTrue(js.contains("prev.from === from"))
+        assertTrue(js.contains("avatarHtml(c.displayName, c.avatarColor, c.photoUrl, c.isGroup)"))
+    }
+
+    @Test
     fun pairFormIsNotDialogMethod() {
         val html = webAsset("index.html").readText()
         assertTrue(html.contains("id=\"pair-form\""))

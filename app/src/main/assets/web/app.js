@@ -1112,7 +1112,7 @@ function renderConversations(filter) {
       ? `<button type="button" class="row-pin${c.pinned ? " on" : ""}" data-pin="${escapeHtml(c.id)}" data-pinned="${c.pinned ? "1" : "0"}" aria-label="${pinLabel}" title="${pinLabel}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="${pinPath}"/></svg></button>`
       : "";
     el.innerHTML = `
-      ${avatarHtml(c.displayName, c.avatarColor, c.photoUrl)}
+      ${avatarHtml(c.displayName, c.avatarColor, c.photoUrl, c.isGroup)}
       <div>
         <div class="name">${escapeHtml(c.displayName)}${c.unread ? '<span class="dot"></span>' : ""}</div>
         <div class="snippet">${escapeHtml(c.snippet || "")}</div>
@@ -1355,7 +1355,7 @@ async function openThread(id, mark) {
     ? `Group · ${members.length + 1} people including you`
     : convo.address;
   const avWrap = document.createElement("div");
-  avWrap.innerHTML = avatarHtml(convo.displayName, convo.avatarColor, convo.photoUrl);
+  avWrap.innerHTML = avatarHtml(convo.displayName, convo.avatarColor, convo.photoUrl, convo.isGroup);
   const av = avWrap.firstElementChild;
   av.id = "thread-avatar";
   av.title = "Contact details";
@@ -1395,6 +1395,8 @@ function renderMessages(msgs, opts) {
   const keepScroll = !!(opts && opts.keepScroll);
   const prevScroll = messagesEl.scrollTop;
   messagesEl.innerHTML = "";
+  const openConvo = conversations.find((c) => c.id === selectedId);
+  const inGroup = !!(openConvo && openConvo.isGroup);
   let lastDay = "";
   openMessages.forEach((m, index) => {
     const key = messageKey(m, index);
@@ -1410,6 +1412,14 @@ function renderMessages(msgs, opts) {
     const wrap = document.createElement("div");
     wrap.className = "bubble-wrap " + (m.incoming ? "in" : "out");
     wrap.dataset.ts = String(m.timestamp || 0);
+    wrap.dataset.from = m.incoming ? (m.address || "") : "";
+    // In a group, each received message says who sent it (hidden again inside a run).
+    if (inGroup && m.incoming) {
+      const who = document.createElement("div");
+      who.className = "sender";
+      who.textContent = m.displayName || m.address || "Unknown";
+      wrap.appendChild(who);
+    }
     const b = document.createElement("div");
     b.className = "bubble " + (m.incoming ? "in" : "out");
     let media = "";
@@ -1470,9 +1480,12 @@ function joinBubbleRuns() {
     if (!el.classList.contains("bubble-wrap")) { prev = null; continue; }
     const side = el.classList.contains("in") ? "in" : "out";
     const ts = Number(el.dataset.ts) || 0;
-    if (prev && prev.side === side && ts - prev.ts < RUN_GAP_MS && !prev.el.classList.contains("has-react")) {
+    const from = el.dataset.from || "";
+    if (prev && prev.side === side && prev.from === from && ts - prev.ts < RUN_GAP_MS && !prev.el.classList.contains("has-react")) {
       prev.el.classList.add("run-next");
       el.classList.add("run-prev");
+      const who = el.querySelector(".sender");
+      if (who) who.remove();
       const meta = prev.el.querySelector(".meta");
       const bubble = prev.el.querySelector(".bubble");
       if (meta && bubble) {
@@ -1480,7 +1493,7 @@ function joinBubbleRuns() {
         meta.remove();
       }
     }
-    prev = { el, side, ts };
+    prev = { el, side, ts, from };
   }
 }
 
@@ -2684,8 +2697,9 @@ function connectEvents() {
   };
 }
 
-function avatarHtml(name, color, photoUrl) {
-  const initial = escapeHtml(((name || "?").trim().charAt(0) || "?").toUpperCase());
+const GROUP_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>';
+function avatarHtml(name, color, photoUrl, group = false) {
+  const initial = group ? GROUP_ICON : escapeHtml(((name || "?").trim().charAt(0) || "?").toUpperCase());
   const img = photoUrl ? `<img alt="" src="${escapeHtml(photoUrl)}" />` : "";
   return `<div class="avatar" style="background:${escapeHtml(color || "#156b57")}">${initial}${img}</div>`;
 }
