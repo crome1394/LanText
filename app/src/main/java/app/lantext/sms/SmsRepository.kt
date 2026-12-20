@@ -1181,7 +1181,8 @@ class SmsRepository(
                 id = threadId.toString(),
                 address = address,
                 displayName = name,
-                photoUrl = if (group) null else contacts.photoUrlFor(address),
+                // A group shows the photo of whoever started it; otherwise the page draws a people icon.
+                photoUrl = if (group) starter?.takeIf { it.isNotEmpty() }?.let { contacts.photoUrlFor(it) } else contacts.photoUrlFor(address),
                 snippet = snippet,
                 timestamp = timestamp,
                 unread = unread,
