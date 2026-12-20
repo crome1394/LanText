@@ -43,9 +43,6 @@
     <section id="app-view" class="view mail-shell" hidden>
       <aside id="sidebar">
         <header class="sidebar-head">
-          <button type="button" id="nav-btn" class="icon-btn" title="Menu" aria-label="Menu" aria-expanded="false" aria-controls="nav-menu">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg>
-          </button>
           <div class="brand-block">
             <div class="brand-row">
               <img id="brand-mark" alt="" width="32" height="32" src="/favicon.svg" />
@@ -53,13 +50,11 @@
             </div>
             <p class="muted" id="conn-label">Connected</p>
           </div>
-          <div class="sidebar-tools">
-            <button id="refresh-btn" class="icon-btn" title="Refresh inbox (Shift-click reloads the page)">↻</button>
-            <button id="theme-btn" class="icon-btn" title="Appearance">Aa</button>
-            <button type="button" id="logout-btn" class="text-btn" title="Log out and unpair this computer">Log out</button>
-          </div>
+          <button type="button" id="nav-btn" class="icon-btn" title="Menu" aria-label="Menu" aria-expanded="false" aria-controls="nav-menu">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg>
+          </button>
         </header>
-        <button id="new-btn" class="compose-btn" title="New message (Ctrl+N)">Compose</button>
+        <button id="new-btn" class="compose-btn" title="New message (Ctrl+N)"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H5.17L4 17.17V4h16v12zM11 5h2v4h4v2h-4v4h-2v-4H7V9h4z"/></svg>Start chat</button>
         <div class="search-wrap">
           <svg class="search-glyph" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
           <input id="search" type="search" placeholder="Search messages" title="Search conversations (Ctrl+K)" />
@@ -68,7 +63,7 @@
           Enable desktop notifications for new texts
         </button>
         <div class="inbox-head">
-          <button type="button" id="folder-back" class="icon-btn" hidden aria-label="Back to inbox">‹</button>
+          <button type="button" id="folder-back" class="icon-btn" hidden aria-label="Back to inbox"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></button>
           <p id="inbox-heading" class="inbox-heading">Inbox</p>
         </div>
         <div id="convo-list" class="convo-list"></div>
@@ -79,47 +74,46 @@
         </div>
         <div id="thread-panel" hidden>
           <header class="thread-head">
-            <button id="back-btn" class="icon-btn mobile-only" title="Back">‹</button>
+            <button id="back-btn" class="icon-btn mobile-only" title="Back" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></button>
             <div id="thread-avatar" class="avatar" role="button" tabindex="0" title="Contact details"></div>
             <div class="thread-title">
               <h2 id="thread-name"></h2>
               <p id="thread-number" class="muted"></p>
             </div>
-            <button type="button" id="copy-number-btn" class="thread-tool" title="Copy Number" aria-label="Copy Number">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
-            </button>
             <button type="button" id="people-btn" class="thread-tool" title="Details" aria-label="Details">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></svg>
             </button>
-            <button type="button" id="read-btn" class="thread-tool" title="Mark read" aria-label="Mark read">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.05 21.29 15.51 18.75l1.41-1.41 1.13 1.13 2.12-2.12 1.41 1.41-3.53 3.53zM12.08 19c0-.33-.03-.67-.08-1H4V8l8 5 8-5v5.08c.71.1 1.38.31 2 .6V6c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h8.08zM20 6l-8 5L4 6h16z"/></svg>
+            <button type="button" id="thread-more-btn" class="thread-tool" title="More options" aria-label="More options" aria-expanded="false" aria-controls="thread-menu">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg>
             </button>
-            <button type="button" id="delete-thread-btn" class="thread-tool danger" title="Delete" aria-label="Delete">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
-            </button>
-            <button type="button" id="pdf-btn" class="thread-tool" title="Download Thread" aria-label="Download Thread">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
-            </button>
-            <button type="button" id="save-contact-btn" class="text-btn" hidden>Save contact</button>
           </header>
           <div id="messages" class="messages"></div>
           <form id="composer">
             <input id="file-input" type="file" accept="image/*,.gif" hidden />
-            <button type="button" id="attach-btn" class="icon-btn" title="Attach a picture or GIF">📎</button>
-            <button type="button" id="gif-btn" class="icon-btn" title="GIF">GIF</button>
-            <button type="button" id="emoji-btn" class="icon-btn" title="Emoji">😊</button>
+            <button type="button" id="attach-btn" class="icon-btn compose-tool" title="Attach a picture or GIF" aria-label="Attach">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+            </button>
             <div class="compose-main">
               <div id="pending-preview" hidden></div>
-              <textarea id="compose-text" rows="1" placeholder="Message or GIF" title="Enter to send, Shift+Enter for a new line"></textarea>
+              <div class="compose-field">
+                <textarea id="compose-text" rows="1" placeholder="Message or GIF" title="Enter to send, Shift+Enter for a new line"></textarea>
+                <button type="button" id="emoji-btn" class="field-btn" title="Emoji" aria-label="Emoji">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm3.5-9c.83 0 1.5-.67 1.5-1.5S16.33 8 15.5 8 14 8.67 14 9.5s.67 1.5 1.5 1.5zm-7 0c.83 0 1.5-.67 1.5-1.5S9.33 8 8.5 8 7 8.67 7 9.5 7.67 11 8.5 11zm3.5 6.5c2.33 0 4.31-1.46 5.11-3.5H6.89c.8 2.04 2.78 3.5 5.11 3.5z"/></svg>
+                </button>
+                <button type="button" id="gif-btn" class="field-btn" title="GIF" aria-label="GIF">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11.5 9H13v6h-1.5zM9 9H6c-.6 0-1 .5-1 1v4c0 .5.4 1 1 1h3c.6 0 1-.5 1-1v-2H8.5v1.5h-2v-3H10V10c0-.5-.4-1-1-1zm10 1.5V9h-4.5v6H16v-2h2v-1.5h-2v-1z"/></svg>
+                </button>
+              </div>
               <div id="emoji-panel" class="emoji-panel" hidden></div>
               <div id="gif-panel" class="gif-panel" hidden>
                 <input id="gif-search" type="search" placeholder="Search KLIPY" />
                 <p id="gif-status" class="muted" hidden></p>
                 <div id="gif-grid" class="gif-grid"></div>
               </div>
-              <p class="compose-hint">Enter to send · :lol then Tab · GIF for MMS · Shift+Enter for a new line</p>
             </div>
-            <button type="submit" id="send-btn" title="Send (Enter)">Send</button>
+            <button type="submit" id="send-btn" title="Send (Enter)" aria-label="Send">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3.4 20.4 20.85 12.92c.81-.35.81-1.49 0-1.84L3.4 3.6c-.66-.29-1.39.2-1.39.91L2 9.12c0 .5.37.93.87.99L17 12 2.87 13.88c-.5.07-.87.5-.87 1l.01 4.61c0 .71.73 1.2 1.39.91z"/></svg>
+            </button>
           </form>
         </div>
       </main>
@@ -242,8 +236,43 @@
       Scheduled
     </button>
     <button type="button" id="nav-settings" data-nav="settings">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.48.48 0 0 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/></svg>
-      Settings
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3a9 9 0 0 0 0 18c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8zm-5.5 9c-.83 0-1.5-.67-1.5-1.5S5.67 9 6.5 9 8 9.67 8 10.5 7.33 12 6.5 12zm3-4C8.67 8 8 7.33 8 6.5S8.67 5 9.5 5s1.5.67 1.5 1.5S10.33 8 9.5 8zm5 0c-.83 0-1.5-.67-1.5-1.5S13.67 5 14.5 5s1.5.67 1.5 1.5S15.33 8 14.5 8zm3 4c-.83 0-1.5-.67-1.5-1.5S16.67 9 17.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg>
+      Appearance
+    </button>
+    <button type="button" id="refresh-btn" title="Shift-click reloads the page">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+      Refresh inbox
+    </button>
+    <button type="button" id="nav-help" data-nav="help">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20 5H4c-1.1 0-1.99.9-1.99 2L2 17c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm-9 3h2v2h-2V8zm0 3h2v2h-2v-2zM8 8h2v2H8V8zm0 3h2v2H8v-2zm-1 2H5v-2h2v2zm0-3H5V8h2v2zm9 7H8v-2h8v2zm0-4h-2v-2h2v2zm0-3h-2V8h2v2zm3 3h-2v-2h2v2zm0-3h-2V8h2v2z"/></svg>
+      Keyboard shortcuts
+    </button>
+    <hr class="menu-rule" />
+    <button type="button" id="logout-btn" title="Log out and unpair this computer">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m17 7-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg>
+      Log out
+    </button>
+  </div>
+  <div id="thread-menu" class="convo-menu nav-menu" hidden>
+    <button type="button" id="copy-number-btn">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
+      Copy number
+    </button>
+    <button type="button" id="save-contact-btn" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+      Save contact
+    </button>
+    <button type="button" id="read-btn">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.05 21.29 15.51 18.75l1.41-1.41 1.13 1.13 2.12-2.12 1.41 1.41-3.53 3.53zM12.08 19c0-.33-.03-.67-.08-1H4V8l8 5 8-5v5.08c.71.1 1.38.31 2 .6V6c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h8.08zM20 6l-8 5L4 6h16z"/></svg>
+      Mark as read
+    </button>
+    <button type="button" id="pdf-btn">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+      Download conversation
+    </button>
+    <button type="button" id="delete-thread-btn" class="danger">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+      Delete conversation
     </button>
   </div>
   <div id="computer-modal" class="modal" hidden>

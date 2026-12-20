@@ -1334,6 +1334,7 @@ function renderMessages(msgs, opts) {
     }
     const wrap = document.createElement("div");
     wrap.className = "bubble-wrap " + (m.incoming ? "in" : "out");
+    wrap.dataset.ts = String(m.timestamp || 0);
     const b = document.createElement("div");
     b.className = "bubble " + (m.incoming ? "in" : "out");
     let media = "";
@@ -1352,8 +1353,6 @@ function renderMessages(msgs, opts) {
     let html = media;
     if ((m.body || "").trim()) html += linkify(m.body);
     else if (!media) html += "Media message";
-    const meta = messageMeta(m);
-    if (meta) html += `<div class="meta">${escapeHtml(meta)}</div>`;
     b.innerHTML = html;
     if (m.id) b.dataset.id = m.id;
     wrap.appendChild(b);
@@ -1364,14 +1363,49 @@ function renderMessages(msgs, opts) {
       chip.className = "react-chip";
       chip.textContent = reactionChipText(marks);
       chip.title = reactionDescription(marks);
-      wrap.appendChild(chip);
+      b.appendChild(chip);
+    }
+    // The details line sits under the bubble, as a caption.
+    const meta = messageMeta(m);
+    if (meta) {
+      const line = document.createElement("div");
+      line.className = "meta";
+      line.textContent = meta;
+      wrap.appendChild(line);
     }
     messagesEl.appendChild(wrap);
   });
+  joinBubbleRuns();
   if (opts && opts.anchor) {
     messagesEl.scrollTop = Math.max(0, messagesEl.scrollHeight - opts.prevHeight + opts.prevTop);
   } else {
     messagesEl.scrollTop = keepScroll ? prevScroll : messagesEl.scrollHeight;
+  }
+}
+
+const RUN_GAP_MS = 10 * 60 * 1000;
+/**
+ * Bubbles from the same side within a few minutes form a run: squarer
+ * corners where they meet, and only the last one keeps its details line.
+ * The others show theirs as a tooltip.
+ */
+function joinBubbleRuns() {
+  let prev = null;
+  for (const el of messagesEl.children) {
+    if (!el.classList.contains("bubble-wrap")) { prev = null; continue; }
+    const side = el.classList.contains("in") ? "in" : "out";
+    const ts = Number(el.dataset.ts) || 0;
+    if (prev && prev.side === side && ts - prev.ts < RUN_GAP_MS && !prev.el.classList.contains("has-react")) {
+      prev.el.classList.add("run-next");
+      el.classList.add("run-prev");
+      const meta = prev.el.querySelector(".meta");
+      const bubble = prev.el.querySelector(".bubble");
+      if (meta && bubble) {
+        bubble.title = meta.textContent;
+        meta.remove();
+      }
+    }
+    prev = { el, side, ts };
   }
 }
 
@@ -2099,11 +2133,13 @@ document.addEventListener("click", () => {
   hideConvoMenu();
   hideMessageMenu();
   hideNavMenu();
+  hideThreadMenu();
 });
 document.addEventListener("scroll", () => {
   hideConvoMenu();
   hideMessageMenu();
   hideNavMenu();
+  hideThreadMenu();
 }, true);
 
 const peopleModal = document.getElementById("people-modal");
@@ -2264,8 +2300,9 @@ composeForm.addEventListener("submit", async (e) => {
   const convo = conversations.find((c) => c.id === selectedId);
   sending = true;
   const sendBtn = document.getElementById("send-btn");
-  const previousLabel = sendBtn.textContent;
-  sendBtn.textContent = pendingGifUrl ? "Sending GIF…" : pendingImage ? "Sending picture…" : "Sending…";
+  const previousTitle = sendBtn.title;
+  sendBtn.title = pendingGifUrl ? "Sending GIF…" : pendingImage ? "Sending picture…" : "Sending…";
+  sendBtn.classList.add("busy");
   try {
     const dest = (convo?.recipients || []).filter(Boolean);
     const recipients = dest.length ? dest : [convo?.address].filter(Boolean);
@@ -2293,7 +2330,8 @@ composeForm.addEventListener("submit", async (e) => {
   } catch (err) {
     alert(err.message || "Could not send");
   } finally {
-    sendBtn.textContent = previousLabel;
+    sendBtn.title = previousTitle;
+    sendBtn.classList.remove("busy");
     sending = false;
   }
 });
@@ -2984,6 +3022,40 @@ function showNavMenu() {
   menu.style.top = Math.min(rect.bottom + 6, window.innerHeight - 280) + "px";
   button.setAttribute("aria-expanded", "true");
 }
+function hideThreadMenu() {
+  const menu = document.getElementById("thread-menu");
+  const button = document.getElementById("thread-more-btn");
+  if (menu) menu.hidden = true;
+  if (button) button.setAttribute("aria-expanded", "false");
+}
+function showThreadMenu() {
+  const menu = document.getElementById("thread-menu");
+  const button = document.getElementById("thread-more-btn");
+  if (!menu || !button) return;
+  hideConvoMenu();
+  hideMessageMenu();
+  hideNavMenu();
+  menu.hidden = false;
+  const rect = button.getBoundingClientRect();
+  menu.style.left = Math.max(8, rect.right - menu.offsetWidth) + "px";
+  menu.style.top = Math.min(rect.bottom + 6, window.innerHeight - menu.offsetHeight - 8) + "px";
+  button.setAttribute("aria-expanded", "true");
+}
+const threadMoreBtn = document.getElementById("thread-more-btn");
+if (threadMoreBtn) {
+  threadMoreBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const menu = document.getElementById("thread-menu");
+    if (menu && !menu.hidden) hideThreadMenu();
+    else showThreadMenu();
+  });
+}
+document.querySelectorAll("#thread-menu button").forEach((button) => {
+  button.addEventListener("click", (e) => {
+    e.stopPropagation();
+    hideThreadMenu();
+  });
+});
 function openComputer() {
   const modal = document.getElementById("computer-modal");
   const line = document.getElementById("computer-conn");
@@ -3006,6 +3078,7 @@ document.querySelectorAll("#nav-menu button").forEach((button) => {
     const dest = button.dataset.nav;
     if (dest === "computer") openComputer();
     else if (dest === "settings") openTheme();
+    else if (dest === "help") openHelp();
     else if (dest) setFolder(dest);
   });
 });
