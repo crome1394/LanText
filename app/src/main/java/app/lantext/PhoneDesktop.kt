@@ -17,6 +17,12 @@ interface PhoneDesktop {
      */
     fun schedule(recipients: List<String>, body: String, sendAt: Long, subscriptionId: Int?): String? = null
 
+    /**
+     * This phone's own numbers, which carriers list among a group's members.
+     * The computer inbox leaves them out of group names and replies.
+     */
+    fun ownNumbers(): List<String> = emptyList()
+
     /** Whether [schedule] works on this host, so the computer inbox can offer it. */
     val canSchedule: Boolean get() = false
 

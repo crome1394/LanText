@@ -1350,7 +1350,10 @@ async function openThread(id, mark) {
   emptyThread.hidden = true;
   threadPanel.hidden = false;
   document.getElementById("thread-name").textContent = convo.displayName;
-  document.getElementById("thread-number").textContent = convo.address;
+  const members = (convo.recipients || []).filter(Boolean);
+  document.getElementById("thread-number").textContent = convo.isGroup
+    ? `Group · ${members.length + 1} people including you`
+    : convo.address;
   const avWrap = document.createElement("div");
   avWrap.innerHTML = avatarHtml(convo.displayName, convo.avatarColor, convo.photoUrl);
   const av = avWrap.firstElementChild;

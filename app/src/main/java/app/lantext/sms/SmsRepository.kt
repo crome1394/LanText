@@ -91,7 +91,8 @@ class SmsRepository(
         }
 
         appendMmsSnippets(resolver, threads)
-        val members = threadMembers()
+        val own = runCatching { app.lantext.LanTextApp.instance.phoneDesktop?.ownNumbers() }.getOrNull().orEmpty()
+        val members = threadMembers().mapValues { (_, list) -> withoutOwnNumbers(list, own, region) }
         threads.values
             .sortedByDescending { it.timestamp }
             .map { it.toDto(contacts, region, members[it.threadId].orEmpty()) }
@@ -1123,17 +1124,27 @@ class SmsRepository(
         val ids: MutableList<Long> = mutableListOf(),
     ) {
         fun toDto(contacts: ContactsRepository, region: String, members: List<String>): ConversationDto {
-            val contact = contacts.lookup(address)
-            val name = contact?.name ?: PhoneNumbers.display(address, region).ifBlank { address }
+            val group = members.size > 1 || address.contains(",")
+            // A group is named for its members, as on the phone, not for whoever wrote last.
+            val contact = if (group) null else contacts.lookup(address)
+            val name = if (group) {
+                groupTitle(
+                    members.ifEmpty { address.split(",") }.map { member ->
+                        contacts.lookup(member)?.name ?: PhoneNumbers.display(member, region).ifBlank { member }
+                    },
+                )
+            } else {
+                contact?.name ?: PhoneNumbers.display(address, region).ifBlank { address }
+            }
             return ConversationDto(
                 id = threadId.toString(),
                 address = address,
                 displayName = name,
-                photoUrl = contacts.photoUrlFor(address),
+                photoUrl = if (group) null else contacts.photoUrlFor(address),
                 snippet = snippet,
                 timestamp = timestamp,
                 unread = unread,
-                isGroup = members.size > 1 || address.contains(","),
+                isGroup = group,
                 recipients = members.ifEmpty { address.split(",").map { it.trim() }.filter { it.isNotBlank() } },
                 avatarColor = contact?.color ?: ContactsRepository.avatarColor(name.ifBlank { address }),
                 contactId = contact?.id,
@@ -1141,6 +1152,18 @@ class SmsRepository(
             )
         }
     }
+}
+
+/** "Ann, Bob, +1 555-0101": every member, in the provider's order. The page trims a long list. */
+internal fun groupTitle(names: List<String>): String =
+    names.map { it.trim() }.filter { it.isNotEmpty() }.distinct().joinToString(", ").ifEmpty { "Group" }
+
+/** Members minus this phone's own numbers, matched loosely (+1, spaces, dashes). Never empties the list. */
+internal fun withoutOwnNumbers(members: List<String>, own: List<String>, region: String): List<String> {
+    if (own.isEmpty()) return members
+    val ownKeys = own.flatMap { PhoneNumbers.lookupKeys(it, region) }.toSet()
+    val kept = members.filter { member -> PhoneNumbers.lookupKeys(member, region).none { it in ownKeys } }
+    return kept.ifEmpty { members }
 }
 
 data class StoredMessageId(val mms: Boolean, val id: Long)
