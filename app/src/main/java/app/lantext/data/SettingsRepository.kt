@@ -1,12 +1,13 @@
 package app.lantext.data
 
 import android.content.Context
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
-import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import app.lantext.theme.Palettes
 import app.lantext.util.ListenPort
 import app.lantext.widget.WidgetTheme
 import kotlinx.coroutines.flow.Flow
@@ -27,7 +28,7 @@ class SettingsRepository(context: Context) {
             allowedSsids = prefs[KEY_ALLOWED] ?: emptySet(),
             knownSsids = prefs[KEY_KNOWN] ?: emptySet(),
             listenPort = prefs[KEY_PORT] ?: AppSettings.DEFAULT_PORT,
-            webPalette = prefs[KEY_PALETTE] ?: "fern",
+            webPalette = Palettes.resolve(prefs[KEY_PALETTE]),
             webMode = prefs[KEY_MODE] ?: "auto",
             lastNetworkSsid = prefs[KEY_LAST_SSID],
             lastNetworkIpv4 = prefs[KEY_LAST_IPV4],

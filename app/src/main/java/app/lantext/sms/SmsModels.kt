@@ -1,5 +1,6 @@
 package app.lantext.sms
 
+import app.lantext.theme.Palettes
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -118,7 +119,7 @@ data class AddPhoneRequest(
 
 @Serializable
 data class AppearanceRequest(
-    val palette: String = "fern",
+    val palette: String = Palettes.DEFAULT,
     val mode: String = "auto",
 )
 

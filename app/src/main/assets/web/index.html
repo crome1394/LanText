@@ -9,7 +9,9 @@
   <link rel="stylesheet" href="/styles.css" />
   <script>
     (function () {
-      var p = localStorage.getItem("lantext_palette") || "fern";
+      var legacy = { fern: "deep_ocean", ocean: "tokyo_night", dusk: "catppuccin", ember: "liquid_amber", slate: "nord", sakura: "rose_pine", meadow: "gruvbox", contrast: "solid_dark" };
+      var p = localStorage.getItem("lantext_palette") || "tokyo_night";
+      p = legacy[p] || p;
       var m = localStorage.getItem("lantext_mode") || "auto";
       var dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
       var r = m === "light" || m === "dark" ? m : (dark ? "dark" : "light");

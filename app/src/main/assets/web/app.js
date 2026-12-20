@@ -3,17 +3,24 @@ const THEME_PALETTE_KEY = "lantext_palette";
 const THEME_MODE_KEY = "lantext_mode";
 const INBOX_KEY = "lantext_inbox_cache";
 
+// palettes:begin
 const PALETTES = [
-  { id: "fern", name: "Fern", swatch: ["#156b57", "#1f8a70", "#f3f6f4"] },
-  { id: "ocean", name: "Ocean", swatch: ["#0b6e99", "#38bdf8", "#f0f6fa"] },
-  { id: "dusk", name: "Dusk", swatch: ["#5b3cc4", "#a78bfa", "#f6f3fb"] },
-  { id: "ember", name: "Ember", swatch: ["#c2410c", "#fb923c", "#fbf6f1"] },
-  { id: "slate", name: "Slate", swatch: ["#334155", "#94a3b8", "#f4f5f7"] },
-  { id: "sakura", name: "Sakura", swatch: ["#be185d", "#f472b6", "#fdf6f8"] },
-  { id: "meadow", name: "Meadow", swatch: ["#3f7d20", "#86efac", "#f4faf2"] },
-  { id: "nord", name: "Nord", swatch: ["#5e81ac", "#88c0d0", "#eceff4"] },
-  { id: "contrast", name: "Contrast", swatch: ["#000000", "#ffffff", "#e6e6e6"] },
+  { id: "liquid_amber", name: "Liquid amber", swatch: ["#906c0f", "#fbbf24", "#fffbf3"] },
+  { id: "liquid_glass", name: "Liquid glass", swatch: ["#007a71", "#00f0e0", "#f4fefd"] },
+  { id: "liquid_ice", name: "Liquid ice", swatch: ["#457891", "#7dd3fc", "#f6fcff"] },
+  { id: "ink", name: "Ink", swatch: ["#816f4c", "#e4c58a", "#fdfbf7"] },
+  { id: "solid_dark", name: "Solid dark", swatch: ["#007c9c", "#00c4f5", "#f3fbff"] },
+  { id: "deep_ocean", name: "Deep ocean", swatch: ["#247480", "#3db8c9", "#f3fafb"] },
+  { id: "tokyo_night", name: "Tokyo Night", swatch: ["#2e7de9", "#7aa2f7", "#e1e2e7"] },
+  { id: "catppuccin", name: "Catppuccin", swatch: ["#8839ef", "#cba6f7", "#eff1f5"] },
+  { id: "nord", name: "Nord", swatch: ["#5e81ac", "#88c0d0", "#e5e9f0"] },
+  { id: "gruvbox", name: "Gruvbox", swatch: ["#af3a03", "#fabd2f", "#f2e5bc"] },
+  { id: "rose_pine", name: "Rosé Pine", swatch: ["#b4637a", "#ebbcba", "#faf4ed"] },
+  { id: "solarized", name: "Solarized", swatch: ["#1a6fa8", "#268bd2", "#eee8d5"] },
 ];
+const DEFAULT_PALETTE = "tokyo_night";
+const LEGACY_PALETTES = {fern: "deep_ocean", ocean: "tokyo_night", dusk: "catppuccin", ember: "liquid_amber", slate: "nord", sakura: "rose_pine", meadow: "gruvbox", contrast: "solid_dark"};
+// palettes:end
 
 const pairView = document.getElementById("pair-view");
 const appView = document.getElementById("app-view");
@@ -368,7 +375,7 @@ function applyPhoneSettings(src) {
   const note = document.querySelector("#theme-modal .muted");
   if (note) note.textContent = "This follows Appearance on the phone. A change here updates the phone.";
   applyingPhone = true;
-  localStorage.setItem(THEME_PALETTE_KEY, src.palette);
+  localStorage.setItem(THEME_PALETTE_KEY, resolvePalette(src.palette));
   if (src.mode === "light" || src.mode === "dark" || src.mode === "auto") {
     localStorage.setItem(THEME_MODE_KEY, src.mode);
   }
@@ -431,7 +438,12 @@ function rejectDisabledMedia(file) {
 }
 
 function currentPalette() {
-  return localStorage.getItem(THEME_PALETTE_KEY) || "fern";
+  return resolvePalette(localStorage.getItem(THEME_PALETTE_KEY));
+}
+function resolvePalette(raw) {
+  const id = String(raw || "").trim().toLowerCase();
+  if (PALETTES.some((p) => p.id === id)) return id;
+  return LEGACY_PALETTES[id] || DEFAULT_PALETTE;
 }
 function currentMode() {
   return localStorage.getItem(THEME_MODE_KEY) || "auto";
