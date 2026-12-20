@@ -283,6 +283,13 @@ class GatewayServer(
                         val id = uri.split("/")[4]
                         json(Response.Status.OK, mapOf("ok" to sms.markUnread(id)))
                     }
+                    method == Method.POST && uri.matches(Regex("/api/v1/conversations/[^/]+/archive")) -> {
+                        val id = uri.split("/")[4]
+                        val desk = app.lantext.LanTextApp.instance.phoneDesktop
+                        if (desk != null) desk.setArchived(id, true) else sms.setArchived(id, true)
+                        sms.emitRefresh()
+                        json(Response.Status.OK, mapOf("ok" to true))
+                    }
                     method == Method.POST && uri.matches(Regex("/api/v1/conversations/[^/]+/unarchive")) -> {
                         val id = uri.split("/")[4]
                         val desk = app.lantext.LanTextApp.instance.phoneDesktop

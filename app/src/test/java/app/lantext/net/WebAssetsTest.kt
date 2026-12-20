@@ -130,6 +130,18 @@ class WebAssetsTest {
     }
 
     @Test
+    fun bothConversationMenusOfferArchiveAndBlock() {
+        val html = webAsset("index.html").readText()
+        val js = webAsset("app.js").readText()
+        for (id in listOf("archive-thread-btn", "block-thread-btn", "convo-menu-archive", "convo-menu-block")) {
+            assertTrue(id, html.contains("id=\"$id\""))
+        }
+        assertTrue(js.contains("\"/archive\", { method: \"POST\" }"))
+        // A group has no single number to block.
+        assertTrue(js.contains("blockBtn.hidden = !convo || convo.isGroup"))
+    }
+
+    @Test
     fun pairFormIsNotDialogMethod() {
         val html = webAsset("index.html").readText()
         assertTrue(html.contains("id=\"pair-form\""))

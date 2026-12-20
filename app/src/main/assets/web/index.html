@@ -232,6 +232,8 @@
   <div id="convo-menu" class="convo-menu" hidden>
     <button type="button" id="convo-menu-pin">Pin conversation</button>
     <button type="button" id="convo-menu-read">Mark as read</button>
+    <button type="button" id="convo-menu-archive">Archive</button>
+    <button type="button" id="convo-menu-block">Block</button>
     <button type="button" id="convo-menu-delete" class="danger">Delete conversation</button>
   </div>
   <div id="nav-menu" class="convo-menu nav-menu" hidden>
@@ -289,6 +291,14 @@
     <button type="button" id="pdf-btn">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
       Download conversation
+    </button>
+    <button type="button" id="archive-thread-btn">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m20.54 5.23-1.39-1.68C18.88 3.21 18.47 3 18 3H6c-.47 0-.88.21-1.16.55L3.46 5.23C3.17 5.57 3 6.02 3 6.5V19c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6.5c0-.48-.17-.93-.46-1.27zM12 17.5 6.5 12H10v-2h4v2h3.5L12 17.5zM5.12 5l.81-1h12l.94 1H5.12z"/></svg>
+      <span>Archive</span>
+    </button>
+    <button type="button" id="block-thread-btn">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zM4 12c0-4.42 3.58-8 8-8 1.85 0 3.55.63 4.9 1.69L5.69 16.9C4.63 15.55 4 13.85 4 12zm8 8c-1.85 0-3.55-.63-4.9-1.69L18.31 7.1C19.37 8.45 20 10.15 20 12c0 4.42-3.58 8-8 8z"/></svg>
+      <span>Block</span>
     </button>
     <button type="button" id="delete-thread-btn" class="danger">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>

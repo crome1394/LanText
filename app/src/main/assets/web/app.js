@@ -1206,6 +1206,57 @@ function renderScheduled(q) {
     convoList.appendChild(el);
   }
 }
+/* ---------- archive and block, from either ⋮ menu ---------- */
+function numberKey(n) {
+  const d = String(n || "").replace(/\D/g, "");
+  return d.length > 10 ? d.slice(-10) : d;
+}
+function isBlocked(convo) {
+  if (!convo || convo.isGroup) return false;
+  const key = numberKey(convo.address);
+  return !!key && (folders.blocked || []).some((n) => numberKey(n) === key);
+}
+/** Archive or Unarchive, and Block or Unblock (hidden for groups: there is no one number to block). */
+function setArchiveBlockLabels(convo, archiveBtn, blockBtn) {
+  const archived = !!convo && archivedIds().has(String(convo.id));
+  const label = (btn, text) => {
+    if (!btn) return;
+    const span = btn.querySelector("span");
+    (span || btn).textContent = text;
+  };
+  label(archiveBtn, archived ? "Unarchive" : "Archive");
+  if (blockBtn) {
+    blockBtn.hidden = !convo || convo.isGroup || !convo.address;
+    label(blockBtn, isBlocked(convo) ? "Unblock" : "Block");
+  }
+}
+async function archiveThread(id) {
+  if (!id) return;
+  if (archivedIds().has(String(id))) { unarchiveThread(id); return; }
+  try {
+    await api("/api/v1/conversations/" + encodeURIComponent(id) + "/archive", { method: "POST" });
+    folders.archivedIds = (folders.archivedIds || []).concat([String(id)]);
+    if (selectedId === id && folder === "inbox") closeOpenThread();
+    renderConversations(searchInput.value);
+    showToast("Archived. It's in Archived in the menu.");
+  } catch (err) {
+    alert(err.message || "Could not archive that conversation.");
+  }
+}
+async function toggleBlock(id) {
+  const convo = conversations.find((c) => c.id === id);
+  if (!convo || convo.isGroup || !convo.address) return;
+  if (isBlocked(convo)) {
+    const match = (folders.blocked || []).find((n) => numberKey(n) === numberKey(convo.address)) || convo.address;
+    await unblockNumber(match);
+    showToast("Unblocked " + convo.displayName + ".");
+    return;
+  }
+  if (!window.confirm(`Block ${convo.displayName}? You won't get calls or texts from this number.`)) return;
+  await blockNumber(convo.address);
+  if (isBlocked(convo)) showToast("Blocked " + convo.displayName + ". Unblock it from Blocked in the menu.");
+}
+
 async function unarchiveThread(id) {
   if (!id) return;
   try {
@@ -2011,6 +2062,7 @@ function showConvoMenu(e, id, anchor) {
   const convo = conversations.find((c) => c.id === id);
   const pinBtn = document.getElementById("convo-menu-pin");
   if (pinBtn) pinBtn.textContent = convo && convo.pinned ? "Unpin conversation" : "Pin conversation";
+  setArchiveBlockLabels(convo, document.getElementById("convo-menu-archive"), document.getElementById("convo-menu-block"));
   convoMenu.hidden = false;
   let x = e.clientX;
   let y = e.clientY;
@@ -2190,6 +2242,18 @@ on("convo-menu-read", "click", (e) => {
   const id = menuThreadId;
   if (id) markConversationRead(id);
 });
+on("convo-menu-archive", "click", (e) => {
+  e.stopPropagation();
+  const id = menuThreadId;
+  hideConvoMenu();
+  archiveThread(id);
+});
+on("convo-menu-block", "click", (e) => {
+  e.stopPropagation();
+  const id = menuThreadId;
+  hideConvoMenu();
+  toggleBlock(id);
+});
 on("convo-menu-delete", "click", (e) => {
   e.stopPropagation();
   const id = menuThreadId;
@@ -2252,6 +2316,8 @@ on("message-menu-unread", "click", async (e) => {
 on("read-btn", "click", () => {
   if (selectedId) markConversationRead(selectedId);
 });
+on("archive-thread-btn", "click", () => { if (selectedId) archiveThread(selectedId); });
+on("block-thread-btn", "click", () => { if (selectedId) toggleBlock(selectedId); });
 on("delete-thread-btn", "click", () => {
   if (selectedId) deleteConversation(selectedId);
 });
@@ -3267,6 +3333,11 @@ function showThreadMenu() {
   hideConvoMenu();
   hideMessageMenu();
   hideNavMenu();
+  setArchiveBlockLabels(
+    conversations.find((c) => c.id === selectedId),
+    document.getElementById("archive-thread-btn"),
+    document.getElementById("block-thread-btn"),
+  );
   menu.hidden = false;
   const rect = button.getBoundingClientRect();
   menu.style.left = Math.max(8, rect.right - menu.offsetWidth) + "px";
