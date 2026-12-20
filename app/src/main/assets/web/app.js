@@ -3183,7 +3183,7 @@ function formatMessageStamp(ts) {
 }
 
 function formatDay(ts) {
-  return new Date(ts).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
+  return new Date(ts).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric", year: "numeric" });
 }
 
 function looksLikeNumber(q) {
