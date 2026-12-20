@@ -64,6 +64,8 @@ class WebAssetsTest {
         assertTrue(js.contains("function showThreadMenu"))
         assertTrue(js.contains("class=\"row-pin"))
         assertTrue(js.contains("data-pin="))
+        // Each inbox row has a ⋮ that opens the same menu as right-click.
+        assertTrue(js.contains("class=\"row-more\"") && js.contains("showConvoMenu(e, more.dataset.more, more)"))
         assertTrue(html.contains("id=\"thread-avatar\""))
         assertTrue(html.contains("id=\"convo-menu\""))
         assertTrue(html.contains("id=\"nav-btn\""))

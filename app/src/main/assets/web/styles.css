@@ -691,6 +691,19 @@ body.striped .convo.alt:not(.active):not(:hover) { background: color-mix(in srgb
 .row-pin.on, .convo:hover .row-pin, .row-pin:focus-visible { visibility: visible; }
 .row-pin.on { color: var(--primary); }
 body.hide-row-pin .row-pin { display: none; }
+.row-tools { display: flex; align-items: center; gap: 2px; }
+.row-more {
+  border: 0; background: transparent; color: var(--muted);
+  width: 28px; height: 28px; padding: 0;
+  display: grid; place-items: center; border-radius: 50%;
+  visibility: hidden;
+}
+.row-more svg { width: 20px; height: 20px; }
+.row-more:hover, .row-more[aria-expanded="true"] { background: var(--hover); color: var(--ink); }
+.convo:hover .row-more, .convo:focus-within .row-more, .convo.active .row-more,
+.row-more[aria-expanded="true"], .row-more:focus-visible { visibility: visible; }
+/* Touch screens have no hover, so the button is always there. */
+@media (hover: none) { .row-more { visibility: visible; } }
 .convo.plain { grid-template-columns: minmax(0, 1fr) auto; }
 .schedule-body { white-space: normal; }
 .row-action { margin-left: 4px; }

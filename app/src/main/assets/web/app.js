@@ -1105,6 +1105,9 @@ function renderConversations(filter) {
     const pinPath = c.pinned
       ? "M16 9V4h1c.55 0 1-.45 1-1s-.45-1-1-1H7c-.55 0-1 .45-1 1s.45 1 1 1h1v5c0 1.66-1.34 3-3 3v2h5.97v7l1 1 1-1v-7H19v-2c-1.66 0-3-1.34-3-3z"
       : "M14 4v5c0 1.12.37 2.16 1 3H9c.65-.86 1-1.9 1-3V4h4m3-2H7c-.55 0-1 .45-1 1s.45 1 1 1h1v5c0 1.66-1.34 3-3 3v2h5.97v7l1 1 1-1v-7H19v-2c-1.66 0-3-1.34-3-3V4h1c.55 0 1-.45 1-1s-.45-1-1-1z";
+    const moreButton = folder === "inbox"
+      ? `<button type="button" class="row-more" data-more="${escapeHtml(c.id)}" aria-label="More options for ${escapeHtml(c.displayName)}" aria-haspopup="menu" aria-expanded="false" title="More options"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg></button>`
+      : "";
     const pinButton = folder === "inbox"
       ? `<button type="button" class="row-pin${c.pinned ? " on" : ""}" data-pin="${escapeHtml(c.id)}" data-pinned="${c.pinned ? "1" : "0"}" aria-label="${pinLabel}" title="${pinLabel}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="${pinPath}"/></svg></button>`
       : "";
@@ -1114,8 +1117,10 @@ function renderConversations(filter) {
         <div class="name">${escapeHtml(c.displayName)}${c.unread ? '<span class="dot"></span>' : ""}</div>
         <div class="snippet">${escapeHtml(c.snippet || "")}</div>
       </div>
-      <div class="when-col"><div class="when">${action || formatTime(c.timestamp)}</div>${pinButton}</div>`;
+      <div class="when-col"><div class="when">${action || formatTime(c.timestamp)}</div><div class="row-tools">${pinButton}${moreButton}</div></div>`;
     el.addEventListener("click", (e) => {
+      const more = e.target.closest("[data-more]");
+      if (more) { showConvoMenu(e, more.dataset.more, more); return; }
       const pin = e.target.closest("[data-pin]");
       const unarchive = e.target.closest("[data-unarchive]");
       const restore = e.target.closest("[data-restore]");
@@ -1951,20 +1956,37 @@ let menuThreadId = null;
 function hideConvoMenu() {
   if (convoMenu) convoMenu.hidden = true;
   menuThreadId = null;
+  document.querySelectorAll('.row-more[aria-expanded="true"]').forEach((b) => b.setAttribute("aria-expanded", "false"));
 }
-function showConvoMenu(e, id) {
+/** The conversation menu, at the pointer for a right-click or under [anchor] for the row's ⋮ button. */
+function showConvoMenu(e, id, anchor) {
   e.preventDefault();
   e.stopPropagation();
   hideMessageMenu();
   hideNavMenu();
+  hideThreadMenu();
   if (!convoMenu) return;
+  if (anchor && !convoMenu.hidden && menuThreadId === id) {
+    hideConvoMenu();
+    return;
+  }
   menuThreadId = id;
   const convo = conversations.find((c) => c.id === id);
   const pinBtn = document.getElementById("convo-menu-pin");
   if (pinBtn) pinBtn.textContent = convo && convo.pinned ? "Unpin conversation" : "Pin conversation";
   convoMenu.hidden = false;
-  const x = Math.min(e.clientX, window.innerWidth - 220);
-  const y = Math.min(e.clientY, window.innerHeight - 148);
+  let x = e.clientX;
+  let y = e.clientY;
+  if (anchor) {
+    const rect = anchor.getBoundingClientRect();
+    x = rect.right - convoMenu.offsetWidth;
+    y = rect.bottom + 4;
+    // Open upward when the menu would not fit below the button.
+    if (y + convoMenu.offsetHeight > window.innerHeight - 8) y = rect.top - convoMenu.offsetHeight - 4;
+    anchor.setAttribute("aria-expanded", "true");
+  }
+  x = Math.max(8, Math.min(x, window.innerWidth - convoMenu.offsetWidth - 8));
+  y = Math.max(8, Math.min(y, window.innerHeight - convoMenu.offsetHeight - 8));
   convoMenu.style.left = x + "px";
   convoMenu.style.top = y + "px";
 }
