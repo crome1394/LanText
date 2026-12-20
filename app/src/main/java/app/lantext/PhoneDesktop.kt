@@ -12,6 +12,15 @@ interface PhoneDesktop {
     fun cancelScheduled(id: String)
 
     /**
+     * Moves a conversation to the host's Trash, as its own Delete does. Returns false
+     * when the host has no Trash; the computer inbox then deletes for good.
+     */
+    fun moveToTrash(threadId: String): Boolean = false
+
+    /** Whether [moveToTrash] works, so the computer inbox words its Delete prompt right. */
+    val hasTrash: Boolean get() = false
+
+    /**
      * Schedules a text the host sends at [sendAt], the way its own composer
      * does. Returns the new item's id, or null when the host has no scheduler.
      */

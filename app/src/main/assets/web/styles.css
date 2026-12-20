@@ -1125,6 +1125,16 @@ kbd {
 .confirm-card h2 { margin: 0 0 8px; font-size: 1.25rem; font-weight: 400; }
 .confirm-card p { margin: 0 0 8px; color: var(--muted); line-height: 1.45; }
 .filled-btn:disabled { opacity: 0.6; cursor: default; }
+.toast-action {
+  margin-left: 16px;
+  border: 0;
+  background: transparent;
+  color: var(--primary-container);
+  font-weight: 500;
+  padding: 4px 6px;
+  border-radius: 6px;
+}
+.toast-action:hover { background: rgba(127, 127, 127, 0.2); }
 .toast {
   position: fixed;
   left: 50%;

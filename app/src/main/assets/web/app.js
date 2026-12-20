@@ -153,6 +153,7 @@ let gifEnabled = true;
 let enterSends = true;
 let phoneSubId = -1;
 let scheduleEnabled = false;
+let trashEnabled = false;
 let inboxGroup = "none";
 const phoneDetails = {
   direction: false,
@@ -280,6 +281,7 @@ function applyExperimental(src) {
   if (!src) return;
   if (typeof src.gifEnabled === "boolean") gifEnabled = src.gifEnabled;
   if (typeof src.scheduleEnabled === "boolean") scheduleEnabled = src.scheduleEnabled;
+  if (typeof src.trashEnabled === "boolean") trashEnabled = src.trashEnabled;
   const scheduleBtn = document.getElementById("schedule-btn");
   if (scheduleBtn) scheduleBtn.hidden = !scheduleEnabled;
   if (gifBtn) gifBtn.hidden = !gifEnabled;
@@ -2146,17 +2148,32 @@ async function deleteConversation(id) {
   if (!id) return;
   hideConvoMenu();
   const convo = conversations.find((c) => c.id === id);
+  const who = convo ? convo.displayName : "this conversation";
   const ok = await confirmDialog({
     title: "Delete this conversation?",
-    body: `All messages with ${convo ? convo.displayName : "this conversation"} are deleted from the phone. This can't be undone.`,
+    body: trashEnabled
+      ? `The conversation with ${who} moves to Trash, on the phone too. You can restore it from Trash in the menu.`
+      : `All messages with ${who} are deleted from the phone. This can't be undone.`,
     action: "Delete",
     danger: true,
   });
   if (!ok) return;
+  let result;
   try {
-    await api("/api/v1/conversations/" + encodeURIComponent(id), { method: "DELETE" });
+    result = await api("/api/v1/conversations/" + encodeURIComponent(id), { method: "DELETE" });
   } catch (err) {
     alert(err.message || "Could not delete that conversation.");
+    return;
+  }
+  if (result && result.trashed) {
+    // Still on the phone, now in Trash: the folder filters hide it from the inbox.
+    folders.trash = (folders.trash || [])
+      .filter((row) => String(row.threadId) !== String(id))
+      .concat([{ threadId: String(id), trashedAt: Date.now() }]);
+    renderConversations(searchInput.value);
+    updateTitle();
+    if (selectedId === id) closeOpenThread();
+    showToast("Moved to Trash", { label: "Undo", run: () => restoreTrashIds([id]) });
     return;
   }
   conversations = conversations.filter((c) => c.id !== id);
@@ -2533,13 +2550,26 @@ const scheduleModal = document.getElementById("schedule-modal");
 const scheduleAt = document.getElementById("schedule-at");
 const scheduleError = document.getElementById("schedule-error");
 let toastTimer = 0;
-function showToast(text) {
+/** A short note at the bottom; with [action] it carries a button (Undo) and stays a little longer. */
+function showToast(text, action) {
   const el = document.getElementById("toast");
   if (!el) return;
   el.textContent = text;
+  if (action) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "toast-action";
+    btn.textContent = action.label;
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      el.hidden = true;
+      action.run();
+    });
+    el.appendChild(btn);
+  }
   el.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { el.hidden = true; }, 4000);
+  toastTimer = setTimeout(() => { el.hidden = true; }, action ? 8000 : 4000);
 }
 function localInputValue(d) {
   const pad = (n) => String(n).padStart(2, "0");

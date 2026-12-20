@@ -236,6 +236,7 @@ class GatewayServer(
                                 "gifEnabled" to settings.gifEnabled,
                                 "voiceEnabled" to settings.voiceEnabled,
                                 "pageVersion" to pageVersion,
+                                "trashEnabled" to (app.lantext.LanTextApp.instance.phoneDesktop?.hasTrash == true),
                                 "scheduleEnabled" to (app.lantext.LanTextApp.instance.phoneDesktop?.canSchedule == true),
                             ) + phoneFields(settings),
                         )
@@ -271,7 +272,11 @@ class GatewayServer(
                     }
                     method == Method.DELETE && uri.matches(Regex("/api/v1/conversations/[^/]+")) -> {
                         val id = uri.split("/").getOrNull(4).orEmpty()
-                        if (sms.deleteConversation(id)) {
+                        val desk = app.lantext.LanTextApp.instance.phoneDesktop
+                        if (desk != null && desk.hasTrash && desk.moveToTrash(id)) {
+                            sms.emitRefresh()
+                            json(Response.Status.OK, mapOf("ok" to true, "trashed" to true))
+                        } else if (sms.deleteConversation(id)) {
                             json(Response.Status.OK, mapOf("ok" to true))
                         } else {
                             json(Response.Status.BAD_REQUEST, mapOf("error" to "Could not delete that conversation."))
