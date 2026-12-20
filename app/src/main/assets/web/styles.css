@@ -398,12 +398,14 @@ body.striped .convo.alt:not(.active):not(:hover) {
 .convo-list::-webkit-scrollbar-track { background: transparent; }
 .convo {
   display: grid;
-  grid-template-columns: 44px 1fr auto;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
   gap: 10px;
   padding: 10px 14px;
   cursor: pointer;
   align-items: center;
 }
+.convo > div { min-width: 0; }
+.convo .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .convo:hover, .convo.active { background: var(--bg); }
 .bubble a { color: inherit; text-decoration: underline; word-break: break-all; }
 .convo .snippet { color: var(--muted); font-size: 0.85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -459,7 +461,8 @@ body.hide-row-pin .row-pin { display: none; }
   border-radius: 16px;
   line-height: 1.35;
   white-space: pre-wrap;
-  word-wrap: break-word;
+  overflow-wrap: anywhere;
+  min-width: 0;
 }
 .bubble.in { background: var(--incoming); align-self: flex-start; border-bottom-left-radius: 4px; }
 .bubble.out { background: var(--outgoing); color: var(--outgoing-ink); align-self: flex-end; border-bottom-right-radius: 4px; }
@@ -653,7 +656,7 @@ body.hide-row-pin .row-pin { display: none; }
 .folder-bar button:disabled { opacity: 0.38; }
 .row-action { margin-left: 4px; }
 .schedule-body { white-space: normal; }
-.convo.plain { grid-template-columns: 1fr auto; }
+.convo.plain { grid-template-columns: minmax(0, 1fr) auto; }
 #pending-preview audio, #new-pending-preview audio { width: 100%; }
 #lightbox {
   position: fixed;
