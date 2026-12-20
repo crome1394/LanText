@@ -1206,6 +1206,33 @@ function renderScheduled(q) {
     convoList.appendChild(el);
   }
 }
+/* ---------- confirmations ---------- */
+let confirmResolve = null;
+/** An in-page "are you sure" dialog. Resolves true only for the action button; Esc, Cancel and a click outside say no. */
+function confirmDialog({ title, body, action, danger = false }) {
+  const modal = document.getElementById("confirm-modal");
+  if (!modal) return Promise.resolve(window.confirm(title));
+  if (confirmResolve) confirmResolve(false);
+  document.getElementById("confirm-title").textContent = title;
+  document.getElementById("confirm-body").textContent = body || "";
+  const ok = document.getElementById("confirm-ok");
+  ok.textContent = action;
+  ok.classList.toggle("danger", danger);
+  modal.hidden = false;
+  ok.focus();
+  return new Promise((resolve) => { confirmResolve = resolve; });
+}
+function closeConfirm(answer) {
+  const modal = document.getElementById("confirm-modal");
+  if (modal) modal.hidden = true;
+  const resolve = confirmResolve;
+  confirmResolve = null;
+  if (resolve) resolve(answer);
+}
+on("confirm-ok", "click", (e) => { e.stopPropagation(); closeConfirm(true); });
+on("confirm-cancel", "click", (e) => { e.stopPropagation(); closeConfirm(false); });
+on("confirm-modal", "click", (e) => { if (e.target.id === "confirm-modal") closeConfirm(false); });
+
 /* ---------- archive and block, from either ⋮ menu ---------- */
 function numberKey(n) {
   const d = String(n || "").replace(/\D/g, "");
@@ -1233,6 +1260,13 @@ function setArchiveBlockLabels(convo, archiveBtn, blockBtn) {
 async function archiveThread(id) {
   if (!id) return;
   if (archivedIds().has(String(id))) { unarchiveThread(id); return; }
+  const convo = conversations.find((c) => c.id === id);
+  const ok = await confirmDialog({
+    title: "Archive this conversation?",
+    body: `${convo ? convo.displayName : "It"} moves to Archived, on the phone too. You can find it under Archived in the menu.`,
+    action: "Archive",
+  });
+  if (!ok) return;
   try {
     await api("/api/v1/conversations/" + encodeURIComponent(id) + "/archive", { method: "POST" });
     folders.archivedIds = (folders.archivedIds || []).concat([String(id)]);
@@ -1252,7 +1286,13 @@ async function toggleBlock(id) {
     showToast("Unblocked " + convo.displayName + ".");
     return;
   }
-  if (!window.confirm(`Block ${convo.displayName}? You won't get calls or texts from this number.`)) return;
+  const ok = await confirmDialog({
+    title: `Block ${convo.displayName}?`,
+    body: "You won't get calls or texts from this number. You can unblock it later from Blocked in the menu.",
+    action: "Block",
+    danger: true,
+  });
+  if (!ok) return;
   await blockNumber(convo.address);
   if (isBlocked(convo)) showToast("Blocked " + convo.displayName + ". Unblock it from Blocked in the menu.");
 }
@@ -2105,7 +2145,14 @@ async function markConversationRead(id) {
 async function deleteConversation(id) {
   if (!id) return;
   hideConvoMenu();
-  if (!window.confirm("Delete this conversation and its messages from the phone?")) return;
+  const convo = conversations.find((c) => c.id === id);
+  const ok = await confirmDialog({
+    title: "Delete this conversation?",
+    body: `All messages with ${convo ? convo.displayName : "this conversation"} are deleted from the phone. This can't be undone.`,
+    action: "Delete",
+    danger: true,
+  });
+  if (!ok) return;
   try {
     await api("/api/v1/conversations/" + encodeURIComponent(id), { method: "DELETE" });
   } catch (err) {
@@ -2644,6 +2691,7 @@ document.addEventListener("keydown", (e) => {
     if (!contactModal.hidden) { closeContactModal(); e.preventDefault(); return; }
     if (!newModal.hidden) { closeNewModal(); e.preventDefault(); return; }
     if (!scheduleModal.hidden) { closeSchedule(); e.preventDefault(); return; }
+    if (confirmResolve) { closeConfirm(false); e.preventDefault(); return; }
     if (document.activeElement === composeText) { composeText.blur(); return; }
     if (document.activeElement === searchInput) { searchInput.blur(); return; }
     return;

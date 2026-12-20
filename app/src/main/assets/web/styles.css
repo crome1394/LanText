@@ -1120,6 +1120,10 @@ kbd {
   padding: 10px 24px;
   font-weight: 500;
 }
+.filled-btn.danger { background: var(--danger); color: var(--bg); }
+.confirm-card { max-width: 400px; }
+.confirm-card h2 { margin: 0 0 8px; font-size: 1.25rem; font-weight: 400; }
+.confirm-card p { margin: 0 0 8px; color: var(--muted); line-height: 1.45; }
 .filled-btn:disabled { opacity: 0.6; cursor: default; }
 .toast {
   position: fixed;

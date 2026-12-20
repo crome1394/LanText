@@ -1,6 +1,7 @@
 package app.lantext.net
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
@@ -137,6 +138,10 @@ class WebAssetsTest {
             assertTrue(id, html.contains("id=\"$id\""))
         }
         assertTrue(js.contains("\"/archive\", { method: \"POST\" }"))
+        // Delete, Archive and Block each ask first, in the page's own dialog.
+        assertTrue(html.contains("id=\"confirm-modal\""))
+        assertTrue(js.split("await confirmDialog(").size >= 4)
+        assertFalse(js.contains("window.confirm(\"Delete this conversation"))
         // A group has no single number to block.
         assertTrue(js.contains("blockBtn.hidden = !convo || convo.isGroup"))
     }
