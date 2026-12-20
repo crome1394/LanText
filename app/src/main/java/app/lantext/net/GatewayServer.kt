@@ -235,6 +235,7 @@ class GatewayServer(
                                 "ok" to true,
                                 "gifEnabled" to settings.gifEnabled,
                                 "voiceEnabled" to settings.voiceEnabled,
+                                "pageVersion" to pageVersion,
                                 "scheduleEnabled" to (app.lantext.LanTextApp.instance.phoneDesktop?.canSchedule == true),
                             ) + phoneFields(settings),
                         )
@@ -550,6 +551,15 @@ class GatewayServer(
             return raw.split(';').map { it.trim() }
                 .firstOrNull { it.startsWith("$name=") }
                 ?.substringAfter("=")
+        }
+
+        /** Fingerprint of the page's files, so an open tab can tell the phone app was updated. */
+        private val pageVersion: String by lazy {
+            val digest = java.security.MessageDigest.getInstance("SHA-256")
+            for (name in listOf("index.html", "app.js", "styles.css")) {
+                runCatching { context.assets.open("web/$name").use { digest.update(it.readBytes()) } }
+            }
+            digest.digest().take(6).joinToString("") { "%02x".format(it) }
         }
 
         private fun asset(path: String, mime: String): Response {

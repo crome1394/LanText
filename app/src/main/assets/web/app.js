@@ -698,10 +698,31 @@ function scheduleReconnect() {
   }, delay);
 }
 
+/*
+ * After the phone app updates, its server restarts and the events socket
+ * reconnects. If the page's files changed, load them, unless a message is
+ * being written; then say so instead of losing it.
+ */
+let pageVersion = "";
+let pageUpdateNoted = false;
+async function checkPageVersion() {
+  if (!pageVersion) return;
+  let now = "";
+  try { now = ((await api("/api/v1/session")) || {}).pageVersion || ""; } catch (_) { return; }
+  if (!now || now === pageVersion) return;
+  const busy = (composeText.value || "").trim() || !newModal.hidden || !scheduleModal.hidden;
+  if (!busy) { location.reload(); return; }
+  if (!pageUpdateNoted) {
+    pageUpdateNoted = true;
+    showToast("LanText was updated on the phone. Reload this page when you're done to get the new version.");
+  }
+}
+
 async function enterApp() {
   showApp();
   // Ask for settings and the inbox at once; the inbox is what the page waits on.
   const [session] = await Promise.all([api("/api/v1/session"), loadInbox()]);
+  if (session && session.pageVersion) pageVersion = session.pageVersion;
   applyExperimental(session);
   wantEvents = true;
   connectEvents();
@@ -2662,6 +2683,7 @@ function connectEvents() {
     connLabel.textContent = "Live";
     if (recovered) markLive();
     if (recovered) loadInbox().catch(() => {});
+    checkPageVersion();
   };
   socket.onclose = (ev) => {
     if (gen !== eventGen) return;

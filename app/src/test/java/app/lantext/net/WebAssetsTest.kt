@@ -121,6 +121,15 @@ class WebAssetsTest {
     }
 
     @Test
+    fun pageReloadsItselfAfterThePhoneAppUpdates() {
+        val js = webAsset("app.js").readText()
+        assertTrue(js.contains("session.pageVersion"))
+        assertTrue(js.contains("checkPageVersion();"))
+        // A message being written is never thrown away by the reload.
+        assertTrue(js.contains("const busy = (composeText.value || \"\").trim()"))
+    }
+
+    @Test
     fun pairFormIsNotDialogMethod() {
         val html = webAsset("index.html").readText()
         assertTrue(html.contains("id=\"pair-form\""))
