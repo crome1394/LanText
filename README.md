@@ -58,7 +58,10 @@ trusted.
 - `:lol` then Tab inserts emoji (Meet-style shortcuts)
 - Paste, drop, or attach a picture — it goes out as MMS through the carrier
 - Optional GIF search and voice notes (MMS; experimental, off from **Settings** on the phone)
-- Pin conversations, copy a number, contact details, download a thread as PDF
+- Pin, archive, block, or delete a conversation from its ⋮ menu or by right-clicking it; each asks first
+- Schedule a text for later (when the phone app supports it, as BlurtText does)
+- Groups are named for their members, with whoever started it first, and each message shows its sender
+- Copy a number, contact details, download a thread as PDF
 - Links in messages are clickable
 - Desktop notifications when a text arrives
 - If the computer wakes or the phone is off the LAN, the inbox greys out with a Reconnect button instead of a browser error

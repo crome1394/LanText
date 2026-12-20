@@ -13,8 +13,8 @@ The F-Droid / Play-style “what's new” text for each Android `versionCode` li
 ### Changed
 
 - The computer inbox looks like Google Messages for web: the conversation
-  list on the page, the open conversation on one rounded card, a Start chat
-  button, and a single pill composer. Rarely used buttons moved into ⋮ menus
+  list on the page, the open conversation on one rounded card, a filled
+  Compose button, and a single pill composer. Rarely used buttons moved into ⋮ menus
   (the app menu and the conversation menu), and the hint line under the
   composer is gone.
 - Messages sent close together from the same side join into a run that shows
@@ -23,6 +23,19 @@ The F-Droid / Play-style “what's new” text for each Android `versionCode` li
   Ink, Solid dark, Deep ocean, Tokyo Night, Catppuccin, Nord, Gruvbox, Rosé
   Pine, Solarized), shared by the phone, the widget and the computer inbox.
   Earlier choices move to the nearest new palette.
+- Conversation rows have squarer corners, like the phone's.
+- A group is named for all its members instead of whoever wrote last, with
+  whoever started it first and in bold, and that person's photo (else a
+  people icon). The header says how many people are in it, and each received
+  message shows who sent it.
+- Delete, Archive and Block ask first, in the page's own dialog. With a host
+  that keeps a Trash, Delete moves the conversation there and offers Undo.
+- The day line in a conversation includes the year.
+- Opening a conversation shows a cached copy at once and refreshes it behind.
+- After the phone app updates, an open tab reloads itself (unless a message
+  is being written).
+- Visual voicemail setup texts (`GET?c=…`, `STATUS`, `//VVM:…`) are hidden
+  from the inbox and search.
 
 ### Fixed
 
@@ -45,6 +58,12 @@ The F-Droid / Play-style “what's new” text for each Android `versionCode` li
 - `PhoneDesktop.archived()`, `setArchived()` and `send()` let a host app (BlurtText)
   keep archived threads and send through its own composer, so a group reply is
   one MMS without this phone's number.
+- Schedule send: a clock in the message box (when the host can schedule,
+  `PhoneDesktop.schedule`/`canSchedule`, `POST /api/v1/scheduled`).
+- A ⋮ on each conversation row with the right-click options, and Archive and
+  Block in both conversation menus (`POST /api/v1/conversations/{id}/archive`).
+- `PhoneDesktop.ownNumbers()`, `moveToTrash()` and `hasTrash` for group names
+  and Trash.
 
 ## [0.2.5] — 2026-09-05
 
