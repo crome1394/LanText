@@ -24,4 +24,13 @@ class GroupNamesTest {
     fun aThreadWithOnlyYourOwnNumberKeepsIt() {
         assertEquals(listOf("+19185550674"), withoutOwnNumbers(listOf("+19185550674"), listOf("+19185550674"), "US"))
     }
+
+    @Test
+    fun whoeverStartedTheGroupIsListedFirst() {
+        val members = listOf("+19185550674", "+14255550469", "+16185132218")
+        assertEquals(listOf("+14255550469", "+19185550674", "+16185132218"), starterFirst(members, "(425) 555-0469", "US"))
+        assertEquals(members, starterFirst(members, "", "US"))
+        assertEquals(members, starterFirst(members, null, "US"))
+        assertEquals(members, starterFirst(members, "+15550000000", "US"))
+    }
 }

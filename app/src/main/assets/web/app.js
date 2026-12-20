@@ -1114,7 +1114,7 @@ function renderConversations(filter) {
     el.innerHTML = `
       ${avatarHtml(c.displayName, c.avatarColor, c.photoUrl, c.isGroup)}
       <div>
-        <div class="name">${escapeHtml(c.displayName)}${c.unread ? '<span class="dot"></span>' : ""}</div>
+        <div class="name">${conversationNameHtml(c)}${c.unread ? '<span class="dot"></span>' : ""}</div>
         <div class="snippet">${escapeHtml(c.snippet || "")}</div>
       </div>
       <div class="when-col"><div class="when">${action || formatTime(c.timestamp)}</div><div class="row-tools">${pinButton}${moreButton}</div></div>`;
@@ -1349,7 +1349,7 @@ async function openThread(id, mark) {
   appView.classList.add("thread-open");
   emptyThread.hidden = true;
   threadPanel.hidden = false;
-  document.getElementById("thread-name").textContent = convo.displayName;
+  document.getElementById("thread-name").innerHTML = conversationNameHtml(convo);
   const members = (convo.recipients || []).filter(Boolean);
   document.getElementById("thread-number").textContent = convo.isGroup
     ? `Group · ${members.length + 1} people including you`
@@ -2698,6 +2698,14 @@ function connectEvents() {
 }
 
 const GROUP_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>';
+/** A group's name with whoever started it in bold; other names are escaped as they are. */
+function conversationNameHtml(c) {
+  const name = (c && c.displayName) || "";
+  const starter = c && c.isGroup ? (c.startedBy || "") : "";
+  if (!starter || !name.startsWith(starter)) return escapeHtml(name);
+  return `<strong class="starter" title="Started the group">${escapeHtml(starter)}</strong>${escapeHtml(name.slice(starter.length))}`;
+}
+
 function avatarHtml(name, color, photoUrl, group = false) {
   const initial = group ? GROUP_ICON : escapeHtml(((name || "?").trim().charAt(0) || "?").toUpperCase());
   const img = photoUrl ? `<img alt="" src="${escapeHtml(photoUrl)}" />` : "";

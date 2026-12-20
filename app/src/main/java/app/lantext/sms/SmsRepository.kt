@@ -95,7 +95,11 @@ class SmsRepository(
         val members = threadMembers().mapValues { (_, list) -> withoutOwnNumbers(list, own, region) }
         threads.values
             .sortedByDescending { it.timestamp }
-            .map { it.toDto(contacts, region, members[it.threadId].orEmpty()) }
+            .map { acc ->
+                val list = members[acc.threadId].orEmpty()
+                val starter = if (list.size > 1) groupStarter(acc.threadId) else null
+                acc.toDto(contacts, region, starterFirst(list, starter, region), starter)
+            }
     }
 
     suspend fun messages(threadId: String, before: Long?, limit: Int): List<MessageDto> = withContext(Dispatchers.IO) {
@@ -982,6 +986,43 @@ class SmsRepository(
         return out
     }
 
+    /**
+     * Who sent a group's first message: their address, "" when this phone sent it,
+     * or null when it cannot tell. Results are kept, since a thread's first message never changes.
+     */
+    private fun groupStarter(threadId: Long): String? {
+        starterCache[threadId]?.let { return it }
+        val found = runCatching {
+            context.contentResolver.query(
+                Telephony.Mms.CONTENT_URI,
+                arrayOf(Telephony.Mms._ID, Telephony.Mms.MESSAGE_BOX, Telephony.Mms.MESSAGE_TYPE),
+                "${Telephony.Mms.THREAD_ID}=? AND ${Telephony.Mms.MESSAGE_BOX}!=?",
+                arrayOf(threadId.toString(), Telephony.Mms.MESSAGE_BOX_DRAFTS.toString()),
+                "${Telephony.Mms.DATE} ASC",
+            )?.use { c ->
+                while (c.moveToNext()) {
+                    // 130 is a download notice, not a message anyone wrote.
+                    if (c.getInt(2) == 130) continue
+                    return@use if (c.getInt(1) == Telephony.Mms.MESSAGE_BOX_INBOX) mmsFrom(c.getLong(0)) else ""
+                }
+                null
+            }
+        }.getOrNull()
+        if (found != null) starterCache[threadId] = found
+        return found
+    }
+
+    private val starterCache = java.util.concurrent.ConcurrentHashMap<Long, String>()
+
+    private fun mmsFrom(mmsId: Long): String? =
+        context.contentResolver.query(
+            Uri.parse("content://mms/$mmsId/addr"),
+            arrayOf(Telephony.Mms.Addr.ADDRESS, Telephony.Mms.Addr.TYPE),
+            "${Telephony.Mms.Addr.TYPE}=137",
+            null,
+            null,
+        )?.use { c -> if (c.moveToFirst()) c.getString(0)?.takeIf { it.isNotBlank() && it != "insert-address-token" } else null }
+
     private fun mmsAddress(mmsId: Long): String? {
         val uri = Uri.parse("content://mms/$mmsId/addr")
         context.contentResolver.query(
@@ -1123,7 +1164,7 @@ class SmsRepository(
         var latestDecided: Boolean = false,
         val ids: MutableList<Long> = mutableListOf(),
     ) {
-        fun toDto(contacts: ContactsRepository, region: String, members: List<String>): ConversationDto {
+        fun toDto(contacts: ContactsRepository, region: String, members: List<String>, starter: String? = null): ConversationDto {
             val group = members.size > 1 || address.contains(",")
             // A group is named for its members, as on the phone, not for whoever wrote last.
             val contact = if (group) null else contacts.lookup(address)
@@ -1149,6 +1190,11 @@ class SmsRepository(
                 avatarColor = contact?.color ?: ContactsRepository.avatarColor(name.ifBlank { address }),
                 contactId = contact?.id,
                 latestMms = latestMms,
+                startedBy = when {
+                    !group || starter == null -> null
+                    starter.isEmpty() -> ""
+                    else -> contacts.lookup(starter)?.name ?: PhoneNumbers.display(starter, region).ifBlank { starter }
+                },
             )
         }
     }
@@ -1157,6 +1203,15 @@ class SmsRepository(
 /** "Ann, Bob, +1 555-0101": every member, in the provider's order. The page trims a long list. */
 internal fun groupTitle(names: List<String>): String =
     names.map { it.trim() }.filter { it.isNotEmpty() }.distinct().joinToString(", ").ifEmpty { "Group" }
+
+/** [members] with the group's starter moved to the front; unchanged when unknown or not a member. */
+internal fun starterFirst(members: List<String>, starter: String?, region: String): List<String> {
+    if (starter.isNullOrBlank()) return members
+    val keys = PhoneNumbers.lookupKeys(starter, region).toSet()
+    val index = members.indexOfFirst { m -> PhoneNumbers.lookupKeys(m, region).any { it in keys } }
+    if (index <= 0) return members
+    return listOf(members[index]) + members.filterIndexed { i, _ -> i != index }
+}
 
 /** Members minus this phone's own numbers, matched loosely (+1, spaces, dashes). Never empties the list. */
 internal fun withoutOwnNumbers(members: List<String>, own: List<String>, region: String): List<String> {

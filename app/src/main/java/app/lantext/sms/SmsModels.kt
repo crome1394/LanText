@@ -18,6 +18,8 @@ data class ConversationDto(
     val contactId: String? = null,
     val pinned: Boolean = false,
     val latestMms: Boolean = false,
+    /** In a group, the name of whoever sent its first message ("" when it was you). Listed first in [displayName]. */
+    val startedBy: String? = null,
 )
 
 /** True when the newest non-draft message is an MMS. A tie counts as MMS. No MMS stays SMS. */
