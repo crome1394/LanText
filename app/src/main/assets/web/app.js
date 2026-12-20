@@ -696,9 +696,9 @@ function scheduleReconnect() {
 
 async function enterApp() {
   showApp();
-  const session = await api("/api/v1/session");
+  // Ask for settings and the inbox at once; the inbox is what the page waits on.
+  const [session] = await Promise.all([api("/api/v1/session"), loadInbox()]);
   applyExperimental(session);
-  await loadInbox();
   wantEvents = true;
   connectEvents();
   appearanceReady = true;
@@ -739,6 +739,7 @@ async function reconnectToPhone() {
 }
 
 function showPair() {
+  clearThreadCache();
   wantEvents = false;
   eventGen += 1;
   if (socket) {
@@ -876,6 +877,7 @@ async function loadInbox(opts = {}) {
   updateTitle();
   renderConversations(searchInput.value);
   saveInboxSnapshot();
+  prefetchTopThreads().catch(() => {});
   if (selectedId && !conversations.some((c) => c.id === selectedId)) {
     closeOpenThread();
   } else if (selectedId) {
@@ -1125,6 +1127,7 @@ function renderConversations(filter) {
       openThread(c.id, folder !== "trash");
     });
     if (folder === "inbox") el.addEventListener("contextmenu", (e) => showConvoMenu(e, c.id));
+    el.addEventListener("mouseenter", () => { prefetchThread(c.id).catch(() => {}); });
     convoList.appendChild(el);
     }
   }
@@ -1278,10 +1281,59 @@ searchInput.addEventListener("input", () => {
   }
 });
 
+/*
+ * Recent conversations' newest page of messages, kept in this tab's memory
+ * only (never written to storage) so switching threads shows them at once.
+ * Every open still asks the phone, and redraws only when something changed.
+ */
+const THREAD_PAGE = 50;
+const THREAD_CACHE_MAX = 40;
+const PREFETCH_TOP = 8;
+const threadCache = new Map();
+const prefetching = new Set();
+function cacheThread(id, msgs, stamp) {
+  threadCache.delete(id);
+  threadCache.set(id, { msgs, stamp, key: threadKey(msgs) });
+  while (threadCache.size > THREAD_CACHE_MAX) threadCache.delete(threadCache.keys().next().value);
+}
+function threadKey(msgs) {
+  return msgs.map((m) => `${m.id}|${m.status}|${m.timestamp}|${(m.body || "").length}|${(m.attachments || []).length}`).join(",");
+}
+function convoStamp(id) {
+  const convo = conversations.find((c) => c.id === id);
+  return convo ? `${convo.timestamp}|${convo.snippet}` : "";
+}
+function clearThreadCache() {
+  threadCache.clear();
+  prefetching.clear();
+}
+async function prefetchThread(id) {
+  if (!id || prefetching.has(id)) return;
+  const cached = threadCache.get(id);
+  if (cached && cached.stamp === convoStamp(id)) return;
+  prefetching.add(id);
+  try {
+    const stamp = convoStamp(id);
+    const msgs = await api(`/api/v1/conversations/${encodeURIComponent(id)}/messages?limit=${THREAD_PAGE}`);
+    if (Array.isArray(msgs)) cacheThread(id, msgs, stamp);
+  } catch (_) {
+  } finally {
+    prefetching.delete(id);
+  }
+}
+/** Warms the cache with the top of the inbox, two at a time, after the list is drawn. */
+async function prefetchTopThreads() {
+  const ids = inboxConversations().slice(0, PREFETCH_TOP).map((c) => c.id);
+  for (let i = 0; i < ids.length; i += 2) {
+    await Promise.all(ids.slice(i, i + 2).map((id) => prefetchThread(id)));
+  }
+}
+
 async function openThread(id, mark) {
   const gen = ++threadLoadGen;
+  const reopening = id === selectedId && openMessages.length > 0;
   threadHasMore = false;
-  threadUserMoved = false;
+  if (!reopening) threadUserMoved = false;
   selectedId = id;
   const convo = conversations.find((c) => c.id === id);
   if (!convo) return;
@@ -1305,13 +1357,24 @@ async function openThread(id, mark) {
   saveContactBtn.hidden = !canSaveContact(convo);
   syncPinButton();
   renderConversations(searchInput.value);
-  const msgs = await api(`/api/v1/conversations/${id}/messages?limit=50`);
-  if (gen !== threadLoadGen || selectedId !== id) return;
-  threadHasMore = msgs.length >= 50;
-  threadUserMoved = false;
-  renderMessages(msgs.slice().reverse());
+  const cached = threadCache.get(id);
+  let shown = reopening ? threadKey(openMessages.slice().reverse()) : null;
+  if (!reopening && cached) {
+    threadHasMore = cached.msgs.length >= THREAD_PAGE;
+    renderMessages(cached.msgs.slice().reverse());
+    shown = cached.key;
+    composeText.focus();
+  }
   if (mark) api(`/api/v1/conversations/${id}/read`, { method: "POST" }).catch(() => {});
-  composeText.focus();
+  const stamp = convoStamp(id);
+  const msgs = await api(`/api/v1/conversations/${id}/messages?limit=${THREAD_PAGE}`);
+  cacheThread(id, msgs, stamp);
+  if (gen !== threadLoadGen || selectedId !== id) return;
+  threadHasMore = msgs.length >= THREAD_PAGE;
+  if (threadKey(msgs) !== shown) {
+    renderMessages(msgs.slice().reverse(), { keepScroll: threadUserMoved });
+  }
+  if (!reopening && !cached) composeText.focus();
 }
 
 function renderMessages(msgs, opts) {

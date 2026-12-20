@@ -34,13 +34,16 @@ class WebAssetsTest {
         val js = webAsset("app.js").readText()
         assertTrue(html.contains("class=\"view mail-shell\""))
         assertTrue(html.contains("id=\"new-btn\" class=\"compose-btn\""))
-        assertTrue(html.contains("Start chat</button>"))
+        assertTrue(html.contains(">Compose</button>"))
         assertTrue(html.contains("class=\"thread-title\""))
         assertTrue(html.contains("class=\"compose-field\""))
         assertTrue(!html.contains("class=\"compose-hint\""))
         assertTrue(css.contains("#new-btn.compose-btn"))
         assertTrue(css.contains("background: var(--primary-container)"))
         assertTrue(js.contains("function joinBubbleRuns"))
+        // Message bodies are cached in memory only, never in browser storage.
+        assertTrue(js.contains("const threadCache = new Map()"))
+        assertTrue(!Regex("""(local|session)Storage\.setItem\([^)]*threadCache""").containsMatchIn(js))
         // The send button is an icon; sending must not replace it with text.
         assertTrue(!js.contains("sendBtn.textContent"))
     }
