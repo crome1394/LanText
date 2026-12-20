@@ -12,6 +12,15 @@ interface PhoneDesktop {
     fun cancelScheduled(id: String)
 
     /**
+     * Schedules a text the host sends at [sendAt], the way its own composer
+     * does. Returns the new item's id, or null when the host has no scheduler.
+     */
+    fun schedule(recipients: List<String>, body: String, sendAt: Long, subscriptionId: Int?): String? = null
+
+    /** Whether [schedule] works on this host, so the computer inbox can offer it. */
+    val canSchedule: Boolean get() = false
+
+    /**
      * Threads the host archived itself. Stock Android's provider has no writable
      * archived flag (a thread update lands on the sms and pdu tables), so hosts keep it.
      */

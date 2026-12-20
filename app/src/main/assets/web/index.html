@@ -103,6 +103,9 @@
                 <button type="button" id="gif-btn" class="field-btn" title="GIF" aria-label="GIF">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11.5 9H13v6h-1.5zM9 9H6c-.6 0-1 .5-1 1v4c0 .5.4 1 1 1h3c.6 0 1-.5 1-1v-2H8.5v1.5h-2v-3H10V10c0-.5-.4-1-1-1zm10 1.5V9h-4.5v6H16v-2h2v-1.5h-2v-1z"/></svg>
                 </button>
+                <button type="button" id="schedule-btn" class="field-btn" title="Schedule send" aria-label="Schedule send" hidden>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg>
+                </button>
               </div>
               <div id="emoji-panel" class="emoji-panel" hidden></div>
               <div id="gif-panel" class="gif-panel" hidden>
@@ -173,6 +176,23 @@
           <button type="button" data-mode="dark">Dark</button>
         </div>
         <div class="theme-grid" id="theme-grid"></div>
+      </div>
+    </div>
+    <div id="schedule-modal" class="modal" hidden>
+      <div class="modal-card" role="dialog" aria-labelledby="schedule-title">
+        <header>
+          <h2 id="schedule-title">Schedule send</h2>
+          <button type="button" id="close-schedule" class="icon-btn" aria-label="Close">×</button>
+        </header>
+        <p id="schedule-preview" class="schedule-preview"></p>
+        <div id="schedule-quick" class="schedule-quick"></div>
+        <label for="schedule-at">Pick date and time</label>
+        <input id="schedule-at" type="datetime-local" />
+        <p id="schedule-error" class="status" role="alert"></p>
+        <div class="modal-actions">
+          <button type="button" id="cancel-schedule" class="text-btn">Cancel</button>
+          <button type="button" id="confirm-schedule" class="filled-btn">Schedule</button>
+        </div>
       </div>
     </div>
     <div id="people-modal" class="modal" hidden>
@@ -312,6 +332,7 @@
   <div id="gif-hover" hidden>
     <img id="gif-hover-img" alt="" />
   </div>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
   <div id="lightbox" hidden>
     <img id="lightbox-img" alt="" />
   </div>

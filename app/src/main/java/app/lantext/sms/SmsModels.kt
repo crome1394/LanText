@@ -79,6 +79,14 @@ data class ContactDetailsDto(
 )
 
 @Serializable
+data class ScheduleRequest(
+    val recipients: List<String> = emptyList(),
+    val body: String = "",
+    val sendAt: Long = 0,
+    val subscriptionId: Int? = null,
+)
+
+@Serializable
 data class SendRequest(
     val recipients: List<String> = emptyList(),
     val body: String = "",

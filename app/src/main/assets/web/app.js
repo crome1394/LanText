@@ -152,6 +152,7 @@ let pairingInFlight = false;
 let gifEnabled = true;
 let enterSends = true;
 let phoneSubId = -1;
+let scheduleEnabled = false;
 let inboxGroup = "none";
 const phoneDetails = {
   direction: false,
@@ -278,6 +279,9 @@ if (pairForm) pairForm.addEventListener("submit", startPair);
 function applyExperimental(src) {
   if (!src) return;
   if (typeof src.gifEnabled === "boolean") gifEnabled = src.gifEnabled;
+  if (typeof src.scheduleEnabled === "boolean") scheduleEnabled = src.scheduleEnabled;
+  const scheduleBtn = document.getElementById("schedule-btn");
+  if (scheduleBtn) scheduleBtn.hidden = !scheduleEnabled;
   if (gifBtn) gifBtn.hidden = !gifEnabled;
   const newGif = document.getElementById("new-gif-btn");
   if (newGif) newGif.hidden = !gifEnabled;
@@ -2352,6 +2356,101 @@ newBody.addEventListener("keydown", (e) => {
   }
 });
 
+/* ---------- schedule send ---------- */
+const scheduleModal = document.getElementById("schedule-modal");
+const scheduleAt = document.getElementById("schedule-at");
+const scheduleError = document.getElementById("schedule-error");
+let toastTimer = 0;
+function showToast(text) {
+  const el = document.getElementById("toast");
+  if (!el) return;
+  el.textContent = text;
+  el.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.hidden = true; }, 4000);
+}
+function localInputValue(d) {
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+function formatScheduleWhen(d) {
+  const now = new Date();
+  const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  const time = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  if (d.toDateString() === now.toDateString()) return "Today, " + time;
+  if (d.toDateString() === tomorrow.toDateString()) return "Tomorrow, " + time;
+  return d.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric", year: "numeric" }) + ", " + time;
+}
+/** Google Messages-style shortcuts: later today, tonight, tomorrow morning; only ones still ahead. */
+function scheduleSuggestions(now = new Date()) {
+  const at = (dayOffset, hour) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + dayOffset, hour, 0, 0, 0);
+  const picks = [
+    { label: "Later today", when: at(0, 18) },
+    { label: "Tonight", when: at(0, 21) },
+    { label: "Tomorrow morning", when: at(1, 8) },
+    { label: "Tomorrow afternoon", when: at(1, 13) },
+  ];
+  return picks.filter((p) => p.when.getTime() - now.getTime() > 15 * 60 * 1000).slice(0, 3);
+}
+function openSchedule() {
+  if (!selectedId) return;
+  const body = composeText.value.trim();
+  if (!body) { showToast("Write a message first, then schedule it."); composeText.focus(); return; }
+  if (pendingImage || pendingGifUrl) { showToast("Scheduled messages are text only. Remove the attachment first."); return; }
+  document.getElementById("schedule-preview").textContent = body;
+  const quick = document.getElementById("schedule-quick");
+  quick.innerHTML = "";
+  for (const pick of scheduleSuggestions()) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.innerHTML = `<span>${escapeHtml(pick.label)}</span><span class="when">${escapeHtml(formatScheduleWhen(pick.when))}</span>`;
+    btn.addEventListener("click", () => submitSchedule(pick.when.getTime()));
+    quick.appendChild(btn);
+  }
+  const start = new Date(Date.now() + 60 * 60 * 1000);
+  start.setMinutes(Math.ceil(start.getMinutes() / 5) * 5, 0, 0);
+  scheduleAt.value = localInputValue(start);
+  scheduleAt.min = localInputValue(new Date());
+  scheduleError.textContent = "";
+  scheduleModal.hidden = false;
+}
+function closeSchedule() { scheduleModal.hidden = true; }
+async function submitSchedule(sendAt) {
+  const body = composeText.value.trim();
+  const convo = conversations.find((c) => c.id === selectedId);
+  if (!body || !convo) { closeSchedule(); return; }
+  if (!Number.isFinite(sendAt) || sendAt <= Date.now()) {
+    scheduleError.textContent = "Pick a time in the future.";
+    return;
+  }
+  const dest = (convo.recipients || []).filter(Boolean);
+  const payload = { recipients: dest.length ? dest : [convo.address].filter(Boolean), body, sendAt };
+  if (phoneSubId >= 0) payload.subscriptionId = phoneSubId;
+  const confirmBtn = document.getElementById("confirm-schedule");
+  confirmBtn.disabled = true;
+  try {
+    await api("/api/v1/scheduled", {
+      method: "POST",
+      headers: { "Content-Type": "application/json; charset=UTF-8" },
+      body: JSON.stringify(payload),
+    });
+    composeText.value = "";
+    composeText.style.height = "auto";
+    closeSchedule();
+    showToast("Scheduled for " + formatScheduleWhen(new Date(sendAt)) + ". It's in Scheduled in the menu.");
+    loadInbox().catch(() => {});
+  } catch (err) {
+    scheduleError.textContent = (err && err.message) || "Could not schedule that message.";
+  } finally {
+    confirmBtn.disabled = false;
+  }
+}
+on("schedule-btn", "click", openSchedule);
+on("close-schedule", "click", closeSchedule);
+on("cancel-schedule", "click", closeSchedule);
+on("confirm-schedule", "click", () => submitSchedule(new Date(scheduleAt.value).getTime()));
+scheduleModal.addEventListener("click", (e) => { if (e.target === scheduleModal) closeSchedule(); });
+
 let sending = false;
 composeForm.addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -2419,6 +2518,7 @@ document.addEventListener("keydown", (e) => {
     if (peopleModal && !peopleModal.hidden) { peopleModal.hidden = true; e.preventDefault(); return; }
     if (!contactModal.hidden) { closeContactModal(); e.preventDefault(); return; }
     if (!newModal.hidden) { closeNewModal(); e.preventDefault(); return; }
+    if (!scheduleModal.hidden) { closeSchedule(); e.preventDefault(); return; }
     if (document.activeElement === composeText) { composeText.blur(); return; }
     if (document.activeElement === searchInput) { searchInput.blur(); return; }
     return;

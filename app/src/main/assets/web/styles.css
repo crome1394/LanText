@@ -485,7 +485,7 @@ svg { display: block; }
 .status { min-height: 1.4em; color: var(--muted); }
 
 /* ---------- fields and buttons ---------- */
-input[type="search"], input[type="text"], input:not([type]), textarea {
+input[type="search"], input[type="text"], input[type="datetime-local"], input:not([type]), textarea {
   width: 100%;
   border: 1px solid transparent;
   background: var(--field);
@@ -1071,6 +1071,53 @@ kbd {
 .theme-swatch { display: flex; height: 28px; border-radius: 10px; overflow: hidden; margin-bottom: 6px; }
 .theme-swatch span { flex: 1; }
 .theme-choice-name { font-size: 0.8rem; font-weight: 500; }
+
+.schedule-preview {
+  margin: 4px 0 12px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: var(--field);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 120px;
+  overflow: auto;
+}
+.schedule-quick { display: flex; flex-direction: column; gap: 4px; }
+.schedule-quick button {
+  display: flex;
+  justify-content: space-between;
+  border: 0;
+  background: transparent;
+  border-radius: 12px;
+  padding: 10px 12px;
+  text-align: left;
+}
+.schedule-quick button:hover { background: var(--hover); }
+.schedule-quick .when { color: var(--muted); }
+#schedule-at { color-scheme: inherit; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+.filled-btn {
+  background: var(--primary);
+  color: var(--on-primary);
+  border: 0;
+  border-radius: 999px;
+  padding: 10px 24px;
+  font-weight: 500;
+}
+.filled-btn:disabled { opacity: 0.6; cursor: default; }
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 60;
+  background: var(--ink);
+  color: var(--bg);
+  padding: 12px 18px;
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  font-size: 0.9rem;
+}
 
 #lightbox {
   position: fixed;

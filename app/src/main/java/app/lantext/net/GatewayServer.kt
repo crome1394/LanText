@@ -13,6 +13,7 @@ import app.lantext.sms.CreateContactRequest
 import app.lantext.sms.DesktopFoldersDto
 import app.lantext.sms.GifSearch
 import app.lantext.sms.PinRequest
+import app.lantext.sms.ScheduleRequest
 import app.lantext.sms.SendRequest
 import app.lantext.sms.SmsRepository
 import app.lantext.sms.ThreadPdf
@@ -234,6 +235,7 @@ class GatewayServer(
                                 "ok" to true,
                                 "gifEnabled" to settings.gifEnabled,
                                 "voiceEnabled" to settings.voiceEnabled,
+                                "scheduleEnabled" to (app.lantext.LanTextApp.instance.phoneDesktop?.canSchedule == true),
                             ) + phoneFields(settings),
                         )
                     }
@@ -308,6 +310,26 @@ class GatewayServer(
                         desk.deleteTrash(uri.split("/")[4])
                         sms.emitRefresh()
                         json(Response.Status.OK, mapOf("ok" to true))
+                    }
+                    method == Method.POST && uri == "/api/v1/scheduled" -> {
+                        val desk = app.lantext.LanTextApp.instance.phoneDesktop
+                        if (desk == null || !desk.canSchedule) {
+                            return@runBlocking json(Response.Status.NOT_FOUND, mapOf("error" to "Scheduling is not available on this phone"))
+                        }
+                        val req = json.decodeFromString<ScheduleRequest>(readBody(session))
+                        val recipients = req.recipients.map { it.trim() }.filter { it.isNotEmpty() }
+                        val problem = when {
+                            req.body.isBlank() -> "Write a message first"
+                            recipients.isEmpty() -> "No recipients"
+                            req.sendAt <= System.currentTimeMillis() -> "Pick a time in the future"
+                            req.body.length > MAX_SCHEDULED_CHARS -> "That message is too long to schedule"
+                            else -> null
+                        }
+                        if (problem != null) return@runBlocking json(Response.Status.BAD_REQUEST, mapOf("error" to problem))
+                        val id = desk.schedule(recipients, req.body.trim(), req.sendAt, req.subscriptionId)
+                            ?: return@runBlocking json(Response.Status.INTERNAL_ERROR, mapOf("error" to "Could not schedule that message"))
+                        sms.emitRefresh()
+                        json(Response.Status.CREATED, mapOf("ok" to true, "id" to id))
                     }
                     method == Method.DELETE && uri.matches(Regex("/api/v1/scheduled/[^/]+")) -> {
                         val desk = app.lantext.LanTextApp.instance.phoneDesktop
@@ -712,6 +734,9 @@ class GatewayServer(
     companion object {
         const val COOKIE = "lt_session"
         private const val PING_INTERVAL_MS = 120_000L
+
+        /** Scheduled texts go out as SMS; this keeps a pasted novel from being queued. */
+        private const val MAX_SCHEDULED_CHARS = 5_000
 
         internal fun presentedToken(headers: Map<String, String>?): String? {
             val header = headers?.get("authorization")

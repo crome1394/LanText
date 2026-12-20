@@ -99,6 +99,16 @@ class WebAssetsTest {
     }
 
     @Test
+    fun scheduleSendIsOfferedOnlyWhenThePhoneCanSchedule() {
+        val html = webAsset("index.html").readText()
+        val js = webAsset("app.js").readText()
+        assertTrue(html.contains("id=\"schedule-btn\"") && html.substringAfter("id=\"schedule-btn\"").substringBefore(">").contains("hidden"))
+        assertTrue(html.contains("id=\"schedule-modal\""))
+        assertTrue(js.contains("src.scheduleEnabled"))
+        assertTrue(js.contains("api(\"/api/v1/scheduled\""))
+    }
+
+    @Test
     fun pairFormIsNotDialogMethod() {
         val html = webAsset("index.html").readText()
         assertTrue(html.contains("id=\"pair-form\""))
