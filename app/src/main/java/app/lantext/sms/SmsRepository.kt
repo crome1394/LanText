@@ -616,6 +616,7 @@ class SmsRepository(
         } catch (_: SecurityException) {
             return
         }
+        app.lantext.LanTextApp.instance.phoneDesktop?.conversationRead(threadId)
         emitRefresh()
     }
 
@@ -786,7 +787,7 @@ class SmsRepository(
         context.contentResolver.query(
             Telephony.Mms.CONTENT_URI,
             arrayOf(Telephony.Mms._ID, Telephony.Mms.DATE),
-            "${Telephony.Mms.THREAD_ID}=? AND ${Telephony.Mms.MESSAGE_BOX}=?",
+            "${Telephony.Mms.THREAD_ID}=? AND ${Telephony.Mms.MESSAGE_BOX}=? AND $MMS_NOT_NOTICE",
             arrayOf(threadId.toString(), Telephony.Mms.MESSAGE_BOX_INBOX.toString()),
             "${Telephony.Mms.DATE} DESC",
         )?.use { cursor ->
@@ -900,7 +901,7 @@ class SmsRepository(
                         acc.snippet = preview
                     }
                 }
-                if (box == Telephony.Mms.MESSAGE_BOX_INBOX && cursor.getInt(iRead) == 0) {
+                if (box == Telephony.Mms.MESSAGE_BOX_INBOX && !isMmsNotice(type) && cursor.getInt(iRead) == 0) {
                     acc.unread += 1
                 }
                 if (acc.address.isBlank()) {

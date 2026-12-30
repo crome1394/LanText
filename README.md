@@ -64,7 +64,7 @@ trusted.
 - Copy a number, contact details, download a thread as PDF
 - Links in messages are clickable
 - Desktop notifications when a text arrives
-- If the computer wakes or the phone is off the LAN, the inbox greys out with a Reconnect button instead of a browser error
+- If the computer wakes or the phone is off the LAN, the inbox greys out with a Reload tab button instead of a browser error, and reconnects by itself once the phone answers
 - Save an unknown number as a contact, or add it to someone you already know
 - Appearance: Auto, Light, or Dark, plus palettes (the home-screen widget follows)
 - Change the listen port (default 8743) if something else on your LAN uses it
@@ -109,6 +109,9 @@ The LAN server is a foreground service while web access is enabled. On an
 allowed Wi-Fi it holds a Wi-Fi lock so the phone can still accept
 connections after you power the computer off (for example a reverse proxy
 at `lantext.lan`). LanText does not poll SMS; it watches the system provider.
+
+The server reopens by itself after a short Wi-Fi drop, a new address, or an app
+update. If Android stops the service, opening the app starts it again.
 
 On Pixel, Xiaomi, Huawei, Samsung, Oppo, and similar devices, set
 **Battery → Unrestricted** for LanText. Otherwise the OEM may kill the

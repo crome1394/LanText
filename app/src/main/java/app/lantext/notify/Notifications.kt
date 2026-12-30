@@ -19,7 +19,9 @@ object Notifications {
     const val GATEWAY_ID = 17
     const val PAIRING_ID = 18
     const val EXTRA_OPEN_LAN_MESSAGING = "app.lantext.OPEN_LAN_MESSAGING"
-    private const val CHANNEL_GATEWAY = "gateway"
+    // Android keeps a channel's dot setting from its first creation, so "no dot" needed a new id.
+    private const val CHANNEL_GATEWAY_OLD = "gateway"
+    private const val CHANNEL_GATEWAY = "gateway_status"
     private const val CHANNEL_PAIRING = "pairing"
 
     private fun openHost(context: Context): Intent {
@@ -30,13 +32,15 @@ object Notifications {
 
     fun ensureChannels(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java)
+        val old = nm.getNotificationChannel(CHANNEL_GATEWAY_OLD)
         nm.createNotificationChannel(
             NotificationChannel(
                 CHANNEL_GATEWAY,
                 context.getString(R.string.notification_channel_gateway),
-                NotificationManager.IMPORTANCE_LOW,
-            ),
+                old?.importance ?: NotificationManager.IMPORTANCE_LOW,
+            ).apply { setShowBadge(false) },
         )
+        if (old != null) nm.deleteNotificationChannel(CHANNEL_GATEWAY_OLD)
         nm.createNotificationChannel(
             NotificationChannel(
                 CHANNEL_PAIRING,

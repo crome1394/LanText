@@ -17,6 +17,9 @@ interface PhoneDesktop {
      */
     fun moveToTrash(threadId: String): Boolean = false
 
+    /** The computer read this conversation, so the host can clear its notification. */
+    fun conversationRead(threadId: String) = Unit
+
     /** Whether [moveToTrash] works, so the computer inbox words its Delete prompt right. */
     val hasTrash: Boolean get() = false
 

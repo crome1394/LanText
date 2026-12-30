@@ -741,7 +741,12 @@ async function reconnectToPhone() {
   connLabel.textContent = "Reconnecting…";
   disconnectStatus.textContent = "Trying again…";
   try {
-    const res = await fetch("/api/v1/meta", { credentials: "include", cache: "no-store" });
+    // Without a limit, one request the phone never answers would block every later retry.
+    const res = await fetch("/api/v1/meta", {
+      credentials: "include",
+      cache: "no-store",
+      signal: AbortSignal.timeout(8000),
+    });
     if (!res.ok) throw new Error("unreachable");
     const meta = await res.json();
     applyExperimental(meta);
@@ -908,8 +913,16 @@ async function loadInbox(opts = {}) {
   if (selectedId && !conversations.some((c) => c.id === selectedId)) {
     closeOpenThread();
   } else if (selectedId) {
-    await openThread(selectedId, false);
+    await openThread(selectedId, arrivedWhileReading(previous));
   }
+}
+
+/** A text that lands in the conversation on screen is read. One marked unread by hand has no newer time, so it stays. */
+function arrivedWhileReading(previous) {
+  if (folder === "trash" || document.visibilityState !== "visible" || !document.hasFocus()) return false;
+  const now = conversations.find((c) => c.id === selectedId);
+  const before = previous.find((c) => c.id === selectedId);
+  return !!(now && before && now.unread && now.timestamp > before.timestamp);
 }
 
 function updateTitle() {

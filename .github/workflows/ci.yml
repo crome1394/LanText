@@ -15,5 +15,8 @@ jobs:
           distribution: temurin
           java-version: "17"
       - uses: android-actions/setup-android@v3
+        with:
+          # The default also asks for "tools", which Google removed from the SDK.
+          packages: platform-tools
       - name: Build and unit-test
         run: ./gradlew :app:assembleDebug :app:testDebugUnitTest --stacktrace

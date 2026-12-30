@@ -15,6 +15,14 @@ The F-Droid / Play-style “what's new” text for each Android `versionCode` li
   left each reaction.
 
 ### Fixed
+- The computer inbox comes back by itself after the phone's Wi-Fi drops for a
+  few seconds, after the phone's address changes, and after an app update.
+  Before, it stayed on Reconnect until it was restarted on the phone, and a
+  short drop could also keep the phone's processor busy.
+- Opening the app starts the computer inbox again if Android had stopped it.
+- The "available on this Wi-Fi" notification no longer puts a dot on the app icon.
+- A picture message that never downloaded no longer counts as unread.
+- A text that arrives in the conversation open on the computer is marked read.
 - Emoji reactions sent as 👍 to “…” (or taken back as Removed 👍 from “…”)
   count on the message they quote instead of showing as their own bubble.
 
