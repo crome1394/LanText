@@ -39,17 +39,22 @@ import javax.net.ssl.SSLContext
 
 class GatewayServer(
     private val context: Context,
-    private val bindAddress: String,
-    private val listenPort: Int,
+    val bindAddress: String,
+    val listenPort: Int,
     private val certs: TlsCertificateStore,
     private val pairing: PairingManager,
     private val sms: SmsRepository,
     private val contacts: ContactsRepository,
     private val clientCount: MutableStateFlow<Int>,
+    private val onLost: () -> Unit,
 ) {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
     private val connected = AtomicInteger(0)
     private var http: LanHttp? = null
+
+    val isAlive: Boolean get() = http?.isAlive == true
+
+    fun serves(ip: String, port: Int): Boolean = isAlive && bindAddress == ip && listenPort == port
 
     fun start() {
         val keyStore = certs.keyStore(bindAddress)
@@ -60,7 +65,7 @@ class GatewayServer(
         ssl.init(kmf.keyManagers, null, SecureRandom())
         val server = LanHttp(bindAddress, listenPort)
         val tls = ssl.socketFactory
-        server.setServerSocketFactory { TlsAcceptServerSocket(tls) }
+        server.setServerSocketFactory { TlsAcceptServerSocket(tls, onLost) }
         // 0 = no read timeout. The events WebSocket sits idle until a text
         // arrives; NanoHTTPD's default 5s timeout closed it on a timer and
         // made the browser reconnect-loop.

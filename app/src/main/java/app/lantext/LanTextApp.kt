@@ -4,6 +4,7 @@ import android.app.Application
 import app.lantext.data.PairingManager
 import app.lantext.data.SettingsRepository
 import app.lantext.net.GatewayController
+import app.lantext.net.ResumeCheck
 import app.lantext.net.TlsCertificateStore
 import app.lantext.net.WifiGate
 import app.lantext.net.WifiMonitor
@@ -68,6 +69,7 @@ class LanTextApp : Application() {
         gateway = GatewayController(this, settings, pairing, certs, sms)
         wifi = WifiMonitor(this, settings, gateway)
         wifi.start()
+        registerActivityLifecycleCallbacks(ResumeCheck { gateway.onNetworkChanged() })
         CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
             val saved = settings.current()
             if (!saved.lastNetworkSsid.isNullOrBlank()) {

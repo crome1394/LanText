@@ -39,6 +39,12 @@ class GatewayController(
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private var stopDebounceArmed = false
+    private var startFailures = 0
+    private val retryStart = Runnable { onNetworkChanged() }
+    private val startServer = Runnable { startServerIfEligible() }
+
+    /** Set by [GatewayService]. While it runs, the server can start without a new service start. */
+    @Volatile var serviceRunning = false
     private val stopIfStillIneligible = Runnable {
         stopDebounceArmed = true
         onNetworkChanged()
@@ -59,6 +65,14 @@ class GatewayController(
             val settings = settingsRepo.current()
             refresh(settings, pairing.pairingPin.value, clientCount.value)
         }
+    }
+
+    /**
+     * Applies the saved settings before anything reads [snapshot]. A process Android
+     * just restarted still has the defaults, which say the inbox is off.
+     */
+    suspend fun loadSettings() {
+        refresh(settingsRepo.current())
     }
 
     @Synchronized
@@ -84,17 +98,16 @@ class GatewayController(
         if (listening) {
             stopDebounceArmed = false
             mainHandler.removeCallbacks(stopIfStillIneligible)
-            val bindChanged = server == null ||
-                !previous.listening ||
-                previous.bindAddress != ip ||
-                previous.port != settings.listenPort
-            if (bindChanged) ensureService()
+            // Ask the server itself: the snapshot already shows the new address before a rebind.
+            val serving = ip != null && server?.serves(ip, settings.listenPort) == true
+            if (!serving || !serviceRunning) ensureService()
         } else if (transientDrop && !stopDebounceArmed) {
             mainHandler.removeCallbacks(stopIfStillIneligible)
             mainHandler.postDelayed(stopIfStillIneligible, STOP_DEBOUNCE_MS)
         } else {
             stopDebounceArmed = false
             mainHandler.removeCallbacks(stopIfStillIneligible)
+            cancelStartRetry()
             stopServer()
             if (settings.enabled) {
                 ensureService()
@@ -105,7 +118,7 @@ class GatewayController(
         val url = if (listening) "https://${LanDns.HOST}:${settings.listenPort}" else null
         val snap = GatewaySnapshot(
             enabled = settings.enabled,
-            listening = listening && server != null,
+            listening = listening && server?.isAlive == true,
             ssid = ssid,
             bindAddress = if (listening) ip else null,
             port = settings.listenPort,
@@ -137,9 +150,7 @@ class GatewayController(
         val settings = _lastSettings
         val reason = WifiGate.evaluate(context, settings)
         val ip = WifiGate.wifiIpv4(context) ?: return false
-        val alreadyBound = server != null &&
-            _snapshot.value.bindAddress == ip &&
-            _snapshot.value.port == settings.listenPort
+        val alreadyBound = server?.serves(ip, settings.listenPort) == true
         if (alreadyBound && (reason == GateReason.LISTENING || reason.hidesSsid)) {
             return true
         }
@@ -160,6 +171,7 @@ class GatewayController(
             sms = sms,
             contacts = app.lantext.LanTextApp.instance.contacts,
             clientCount = clientCount,
+            onLost = { mainHandler.postDelayed(retryStart, REOPEN_DELAY_MS) },
         )
         try {
             created.start()
@@ -167,8 +179,10 @@ class GatewayController(
             created.stop()
             sms.stopWatching()
             android.util.Log.e("LanText", "Failed to start HTTPS server", t)
+            scheduleStartRetry()
             return false
         }
+        cancelStartRetry()
         server = created
         refresh(settings, pairing.pairingPin.value, clientCount.value)
         return true
@@ -188,7 +202,27 @@ class GatewayController(
         sms.stopWatching()
     }
 
+    /** The address can refuse a bind for a moment after Wi-Fi returns, and no later event reports it. */
+    private fun scheduleStartRetry() {
+        val delay = START_RETRY_DELAYS_MS.getOrNull(startFailures) ?: return
+        startFailures += 1
+        mainHandler.removeCallbacks(retryStart)
+        mainHandler.postDelayed(retryStart, delay)
+    }
+
+    private fun cancelStartRetry() {
+        startFailures = 0
+        mainHandler.removeCallbacks(retryStart)
+    }
+
     private fun ensureService() {
+        if (serviceRunning) {
+            // Android can refuse a service start from the background even while the service runs.
+            // Posted so the refresh() that called this finishes first.
+            mainHandler.removeCallbacks(startServer)
+            mainHandler.post(startServer)
+            return
+        }
         val intent = Intent(context, GatewayService::class.java)
         try {
             ContextCompat.startForegroundService(context, intent)
@@ -204,5 +238,7 @@ class GatewayController(
 
     companion object {
         private const val STOP_DEBOUNCE_MS = 5_000L
+        private const val REOPEN_DELAY_MS = 1_000L
+        private val START_RETRY_DELAYS_MS = longArrayOf(1_000L, 3_000L, 10_000L, 30_000L, 60_000L)
     }
 }

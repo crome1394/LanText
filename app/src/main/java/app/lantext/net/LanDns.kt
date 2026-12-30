@@ -3,11 +3,14 @@ package app.lantext.net
 import android.content.Context
 import android.net.wifi.WifiManager
 import android.util.Log
+import java.io.IOException
 import java.net.DatagramPacket
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.MulticastSocket
 import java.net.NetworkInterface
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /**
  * Answers mDNS for [HOST] with the phone's current Wi-Fi address.
@@ -18,43 +21,22 @@ object LanDns {
     const val HOST = "blurttext.local"
     private const val PORT = 5353
     private const val TAG = "LanText"
+    private const val REOPEN_DELAY_MS = 10_000L
+    private const val ANNOUNCE_INTERVAL_MS = 15_000L
 
-    @Volatile private var address: String? = null
-    @Volatile private var running = false
-    private var worker: Thread? = null
-    private var socket: MulticastSocket? = null
-    private var lock: WifiManager.MulticastLock? = null
+    private var session: Session? = null
 
+    @Synchronized
     fun advertise(context: Context, ip: String) {
-        address = ip
-        if (running) {
-            announce()
-            return
-        }
-        running = true
-        val appContext = context.applicationContext
-        worker = Thread({
-            try {
-                listen(appContext)
-            } catch (t: Throwable) {
-                Log.w(TAG, "mDNS stopped", t)
-            } finally {
-                release()
-            }
-        }, "lantext-mdns").also {
-            it.isDaemon = true
-            it.start()
-        }
+        if (session?.ip == ip) return
+        session?.close()
+        session = Session(context.applicationContext, ip).also { it.start() }
     }
 
+    @Synchronized
     fun stop() {
-        running = false
-        address = null
-        try {
-            socket?.close()
-        } catch (_: Exception) {
-        }
-        worker = null
+        session?.close()
+        session = null
     }
 
     internal fun queryWantsHost(packet: ByteArray): Boolean {
@@ -105,61 +87,6 @@ object LanDns {
         return out.toByteArray()
     }
 
-    private fun listen(context: Context) {
-        val group = InetAddress.getByName("224.0.0.251")
-        val opened = openMdnsSocket()
-        val ip = address
-        val iface = ip?.let { NetworkInterface.getByInetAddress(InetAddress.getByName(it)) }
-        if (opened.localPort == PORT) {
-            try {
-                if (iface != null) {
-                    opened.joinGroup(InetSocketAddress(group, PORT), iface)
-                } else {
-                    @Suppress("DEPRECATION")
-                    opened.joinGroup(group)
-                }
-            } catch (_: Exception) {
-            }
-        }
-        socket = opened
-        try {
-            val wifi = context.getSystemService(WifiManager::class.java)
-            lock = wifi?.createMulticastLock("lantext-mdns")?.apply {
-                setReferenceCounted(false)
-                acquire()
-            }
-        } catch (_: Exception) {
-            lock = null
-        }
-        announce()
-        if (opened.localPort != PORT) {
-            while (running) {
-                try {
-                    Thread.sleep(15_000)
-                } catch (_: InterruptedException) {
-                    break
-                }
-                if (!running) break
-                announce()
-            }
-            return
-        }
-        val buf = ByteArray(900)
-        while (running) {
-            val packet = DatagramPacket(buf, buf.size)
-            try {
-                opened.receive(packet)
-            } catch (_: Exception) {
-                break
-            }
-            val data = buf.copyOf(packet.length)
-            if (!queryWantsHost(data)) continue
-            val host = address ?: continue
-            val answer = answerA(data[0].toInt() and 0xff, data[1].toInt() and 0xff, host)
-            send(opened, answer, group)
-        }
-    }
-
     private fun openMdnsSocket(): MulticastSocket {
         fun prepare(socket: MulticastSocket) {
             socket.reuseAddress = true
@@ -181,34 +108,6 @@ object LanDns {
         prepare(fallback)
         fallback.bind(InetSocketAddress(0))
         return fallback
-    }
-
-    private fun announce() {
-        val opened = socket ?: return
-        val host = address ?: return
-        val group = InetAddress.getByName("224.0.0.251")
-        send(opened, answerA(0, 0, host), group)
-    }
-
-    private fun send(opened: MulticastSocket, bytes: ByteArray, group: InetAddress) {
-        try {
-            opened.send(DatagramPacket(bytes, bytes.size, group, PORT))
-        } catch (_: Exception) {
-        }
-    }
-
-    private fun release() {
-        try {
-            socket?.close()
-        } catch (_: Exception) {
-        }
-        socket = null
-        try {
-            if (lock?.isHeld == true) lock?.release()
-        } catch (_: Exception) {
-        }
-        lock = null
-        running = false
     }
 
     private fun readName(packet: ByteArray, start: Int): Pair<String, Int>? {
@@ -236,5 +135,102 @@ object LanDns {
             if (!jumped) next = index
         }
         return null
+    }
+
+    /**
+     * Answers for one address until closed. Each session owns its socket and lock, so an old
+     * one shutting down cannot close its replacement. A socket error, such as Wi-Fi
+     * dropping, reopens the socket after a pause instead of ending the answers.
+     */
+    private class Session(private val context: Context, val ip: String) {
+        private val group = InetAddress.getByName("224.0.0.251")
+        private val closed = CountDownLatch(1)
+
+        @Volatile private var socket: MulticastSocket? = null
+
+        private val active: Boolean get() = closed.count > 0
+
+        fun start() {
+            Thread(::run, "lantext-mdns").also {
+                it.isDaemon = true
+                it.start()
+            }
+        }
+
+        fun close() {
+            closed.countDown()
+            socket?.close()
+        }
+
+        private fun run() {
+            val lock = acquireLock()
+            try {
+                while (active) {
+                    try {
+                        openMdnsSocket().use { answer(it) }
+                    } catch (e: IOException) {
+                        if (active) Log.w(TAG, "mDNS socket closed, reopening", e)
+                    }
+                    pause(REOPEN_DELAY_MS)
+                }
+            } finally {
+                lock?.release()
+            }
+        }
+
+        private fun answer(opened: MulticastSocket) {
+            socket = opened
+            // close() may have run before the socket was visible to it.
+            if (!active) return
+            if (opened.localPort != PORT) {
+                while (active) {
+                    send(opened, 0, 0)
+                    pause(ANNOUNCE_INTERVAL_MS)
+                }
+                return
+            }
+            join(opened)
+            send(opened, 0, 0)
+            val buf = ByteArray(900)
+            while (active) {
+                val packet = DatagramPacket(buf, buf.size)
+                opened.receive(packet)
+                val data = buf.copyOf(packet.length)
+                if (queryWantsHost(data)) send(opened, data[0].toInt() and 0xff, data[1].toInt() and 0xff)
+            }
+        }
+
+        private fun join(opened: MulticastSocket) {
+            val iface = NetworkInterface.getByInetAddress(InetAddress.getByName(ip))
+            if (iface != null) {
+                opened.joinGroup(InetSocketAddress(group, PORT), iface)
+            } else {
+                @Suppress("DEPRECATION")
+                opened.joinGroup(group)
+            }
+        }
+
+        private fun send(opened: MulticastSocket, id0: Int, id1: Int) {
+            val bytes = answerA(id0, id1, ip)
+            try {
+                opened.send(DatagramPacket(bytes, bytes.size, group, PORT))
+            } catch (_: IOException) {
+                // The network can be unreachable for a moment. The next query gets an answer.
+            }
+        }
+
+        private fun pause(ms: Long) {
+            closed.await(ms, TimeUnit.MILLISECONDS)
+        }
+
+        private fun acquireLock(): WifiManager.MulticastLock? = try {
+            context.getSystemService(WifiManager::class.java)?.createMulticastLock("lantext-mdns")?.apply {
+                setReferenceCounted(false)
+                acquire()
+            }
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "No multicast lock", e)
+            null
+        }
     }
 }

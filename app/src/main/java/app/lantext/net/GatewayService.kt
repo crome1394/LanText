@@ -33,6 +33,7 @@ class GatewayService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        app().gateway.serviceRunning = true
         val notification = Notifications.gateway(this, app().gateway.snapshot.value)
         if (Build.VERSION.SDK_INT >= 34) {
             startForeground(Notifications.GATEWAY_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
@@ -49,13 +50,12 @@ class GatewayService : Service() {
                 return START_NOT_STICKY
             }
         }
-        try {
-            app().gateway.startServerIfEligible()
-        } catch (t: Throwable) {
-            android.util.Log.e("LanText", "Gateway start failed", t)
-        }
         if (observeJob == null) {
             observeJob = scope.launch {
+                // After Android restarts the process, the snapshot says "off" until the saved
+                // settings load. Reading it sooner would stop this service for good.
+                app().gateway.loadSettings()
+                startServer()
                 app().gateway.snapshot.collectLatest { snap ->
                     Notifications.updateGateway(this@GatewayService, snap)
                     updateLocks(snap.listening)
@@ -64,12 +64,23 @@ class GatewayService : Service() {
                     }
                 }
             }
+        } else {
+            startServer()
         }
         return START_STICKY
     }
 
+    private fun startServer() {
+        try {
+            app().gateway.startServerIfEligible()
+        } catch (t: Throwable) {
+            android.util.Log.e("LanText", "Gateway start failed", t)
+        }
+    }
+
     override fun onDestroy() {
         observeJob?.cancel()
+        app().gateway.serviceRunning = false
         app().gateway.stopServer()
         updateLocks(false)
         scope.cancel()
