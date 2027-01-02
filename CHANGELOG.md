@@ -20,6 +20,9 @@ The F-Droid / Play-style “what's new” text for each Android `versionCode` li
   Before, it stayed on Reconnect until it was restarted on the phone, and a
   short drop could also keep the phone's processor busy.
 - Opening the app starts the computer inbox again if Android had stopped it.
+- Opening the app on a Wi-Fi network that is not allowed no longer makes it
+  forget the allowed one. Before, the computer inbox stayed off back home
+  until the app was opened there.
 - The "available on this Wi-Fi" notification no longer puts a dot on the app icon.
 - A picture message that never downloaded no longer counts as unread.
 - A text that arrives in the conversation open on the computer is marked read.

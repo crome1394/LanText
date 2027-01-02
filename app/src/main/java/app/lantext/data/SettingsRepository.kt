@@ -144,13 +144,20 @@ class SettingsRepository(context: Context) {
         }
     }
 
+    /**
+     * Saves where the inbox last ran, for when Android hides the Wi-Fi name in the background.
+     * Only an allowed network is saved, so a visit to another Wi-Fi does not replace home.
+     */
     suspend fun rememberLastNetwork(ssid: String, ipv4: String) {
         val clean = ssid.trim().trim('"')
         val host = ipv4.trim()
         if (clean.isEmpty() || clean == UNKNOWN_SSID || host.isEmpty()) return
         val cur = current()
         if (cur.lastNetworkSsid == clean && cur.lastNetworkIpv4 == host) return
+        if (clean !in cur.allowedSsids) return
         store.edit {
+            // Checked again in the write: the network may have been turned off since the read.
+            if (clean !in it[KEY_ALLOWED].orEmpty()) return@edit
             it[KEY_LAST_SSID] = clean
             it[KEY_LAST_IPV4] = host
         }
